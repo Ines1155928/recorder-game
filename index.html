@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.22｜樂譜標示修正版</title>
+<title>直笛音高挑戰 V5.23｜原譜指法優先版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.22</h1>
+        <h1>🎵 直笛音高挑戰 V5.23</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3702,6 +3702,13 @@ function scoreForPreview(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
+  const hasScoreFingerings=!!xml.querySelector("fingering") ||
+    [...xml.querySelectorAll('direction[placement="below"]')].some(direction=>{
+      const words=[...direction.querySelectorAll("words")];
+      return words.length && words.every(word=>
+        /^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,""))
+      );
+    });
   const labels=[];
   for(const note of notes){
     if(note.getAttribute("print-object")==="no") continue;
@@ -3714,17 +3721,7 @@ function scoreForPreview(xmlText){
     const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
     labels.push(`${alter===1?"♯":alter===-1?"♭":""}${marked}`);
     const gameNote=musicXmlPitchToGameNote(step,octave,alter);
-    let previous=note.previousElementSibling;
-    let hasFingerNumbers=false;
-    while(previous?.localName==="direction"){
-      const words=[...previous.querySelectorAll("words")];
-      if(previous.getAttribute("placement")==="below" && words.length &&
-        words.every(word=>/^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,"")))){
-        hasFingerNumbers=true;
-      }
-      previous=previous.previousElementSibling;
-    }
-    if(!gameNote||note.querySelector("fingering")||hasFingerNumbers) continue;
+    if(!gameNote||hasScoreFingerings) continue;
     const patterns=FINGERINGS[gameNote.midi];
     const [english,german]=Array.isArray(patterns)?patterns:[patterns,patterns];
     let notations=note.querySelector(":scope > notations");
@@ -3767,7 +3764,7 @@ function placeScoreSolfege(mount,labels){
     text.setAttribute("x",String(x));
     text.setAttribute("y",String(y));
     text.setAttribute("text-anchor","middle");
-    text.setAttribute("font-size","15");
+    text.setAttribute("font-size","13");
     text.setAttribute("font-weight","600");
     text.setAttribute("fill","#d96d13");
     if(labels[index]){text.textContent=labels[index];svg.appendChild(text);}
