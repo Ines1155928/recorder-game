@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.13｜頂部快捷按鈕版</title>
+<title>直笛音高挑戰 V5.14｜平板觸控版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -207,6 +207,7 @@ h1{margin:0;font-size:clamp(28px,4vw,50px);line-height:1.05}
 .hud button{padding:9px 12px;min-width:46px;color:white;background:rgba(255,255,255,.1)}
 .game-area{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 canvas{width:100%;height:100%;display:block;touch-action:none}
+#gameScreen{touch-action:none}
 .center-message{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:4}
 .message-card{min-width:260px;text-align:center;padding:18px 24px;border-radius:18px;background:rgba(5,14,32,.8);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);opacity:0;transform:scale(.95);transition:.16s}
 .message-card.show{opacity:1;transform:scale(1)}
@@ -1851,6 +1852,9 @@ html.setup-mode body .setup-card{
 }
 
 .speed-step-button{
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
   width:42px;
   height:42px;
   min-width:42px;
@@ -1909,6 +1913,9 @@ html.setup-mode body .setup-card{
 }
 
 .hud .game-speed-button{
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
   width:32px;
   height:32px;
   min-width:32px;
@@ -2124,7 +2131,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.13</h1>
+        <h1>🎵 直笛音高挑戰 V5.14</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2303,9 +2310,9 @@ body:not(.setup-mode) > .setup-actions{
             <div class="option-row guide-option-row">
               <label for="guideModeSelect">旋律提示（導唱）</label>
               <select id="guideModeSelect" class="guide-mode-select">
-                <option value="off" selected>關閉</option>
+                <option value="off">關閉</option>
                 <option value="onset">音頭提示</option>
-                <option value="full">全程導唱</option>
+                <option value="full" selected>全程導唱</option>
               </select>
             </div>
             <div class="option-help">音頭提示會在每個音開始時播放短音；全程導唱會完整播放旋律。使用麥克風計分時，建議戴耳機避免喇叭聲被誤判。</div>
@@ -2354,9 +2361,9 @@ body:not(.setup-mode) > .setup-actions{
     </div>
     <div id="gameGuideControls" class="stat game-mode-controls" role="group" aria-label="旋律提示">
       <span class="stat-label" aria-hidden="true">旋律提示</span>
-      <button type="button" data-guide-mode="off" aria-pressed="true">關閉</button>
+      <button type="button" data-guide-mode="off" aria-pressed="false">關閉</button>
       <button type="button" data-guide-mode="onset" aria-pressed="false">音頭</button>
-      <button type="button" data-guide-mode="full" aria-pressed="false">全程導唱</button>
+      <button type="button" data-guide-mode="full" aria-pressed="true">全程導唱</button>
     </div>
     <div class="stat"><span class="stat-label">進度</span><span id="progressText" class="stat-value">0%</span></div>
     <div class="stat"><span class="stat-label">分數</span><span id="scoreText" class="stat-value">0</span></div>
@@ -2551,7 +2558,7 @@ const state = {
   avoidImmediateRepeat:true,
   shuffleEachStart:true,
   speedControlsReady:false,
-  guideMode:"off",
+  guideMode:"full",
   visualMode:"falling",
   guideEventId:null,
   guideVoice:null
@@ -3709,6 +3716,20 @@ function isAppleTablet(){
   return /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
     (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 }
+
+// 平板瀏覽器可能忽略 viewport 的縮放限制；只攔縮放手勢，保留單指捲動。
+document.addEventListener("touchmove",event=>{
+  if(navigator.maxTouchPoints>1 && event.touches.length>1) event.preventDefault();
+},{passive:false});
+document.addEventListener("gesturestart",event=>{
+  if(navigator.maxTouchPoints>1) event.preventDefault();
+},{passive:false});
+document.addEventListener("gesturechange",event=>{
+  if(navigator.maxTouchPoints>1) event.preventDefault();
+},{passive:false});
+gameScreen.addEventListener("dblclick",event=>event.preventDefault());
+setupSpeedDown.addEventListener("dblclick",event=>event.preventDefault());
+setupSpeedUp.addEventListener("dblclick",event=>event.preventDefault());
 
 async function initMic(){
   if(!navigator.mediaDevices?.getUserMedia) throw new Error("此瀏覽器不支援麥克風存取");
