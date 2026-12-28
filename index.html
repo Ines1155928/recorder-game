@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.21｜樂譜唱名與指法版</title>
+<title>直笛音高挑戰 V5.22｜樂譜標示修正版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.21</h1>
+        <h1>🎵 直笛音高挑戰 V5.22</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3704,16 +3704,27 @@ function scoreForPreview(xmlText){
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
   const labels=[];
   for(const note of notes){
+    if(note.getAttribute("print-object")==="no") continue;
     const step=note.querySelector(":scope > pitch > step")?.textContent;
     const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
-    if(!names[step]||!octaveText) continue;
+    if(!names[step]||!octaveText){labels.push(null);continue;}
     const octave=Number(octaveText);
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
     const name=names[step];
     const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
     labels.push(`${alter===1?"♯":alter===-1?"♭":""}${marked}`);
     const gameNote=musicXmlPitchToGameNote(step,octave,alter);
-    if(!gameNote||note.querySelector("fingering")) continue;
+    let previous=note.previousElementSibling;
+    let hasFingerNumbers=false;
+    while(previous?.localName==="direction"){
+      const words=[...previous.querySelectorAll("words")];
+      if(previous.getAttribute("placement")==="below" && words.length &&
+        words.every(word=>/^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,"")))){
+        hasFingerNumbers=true;
+      }
+      previous=previous.previousElementSibling;
+    }
+    if(!gameNote||note.querySelector("fingering")||hasFingerNumbers) continue;
     const patterns=FINGERINGS[gameNote.midi];
     const [english,german]=Array.isArray(patterns)?patterns:[patterns,patterns];
     let notations=note.querySelector(":scope > notations");
@@ -3759,8 +3770,7 @@ function placeScoreSolfege(mount,labels){
     text.setAttribute("font-size","15");
     text.setAttribute("font-weight","600");
     text.setAttribute("fill","#d96d13");
-    text.textContent=labels[index];
-    svg.appendChild(text);
+    if(labels[index]){text.textContent=labels[index];svg.appendChild(text);}
   });
 }
 
