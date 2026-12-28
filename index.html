@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.24｜指法整齊排列版</title>
+<title>直笛音高挑戰 V5.25｜指法整齊排列版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.24</h1>
+        <h1>🎵 直笛音高挑戰 V5.25</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3744,7 +3744,24 @@ function scoreForPreview(xmlText){
       technical.appendChild(fingering);
     }
   }
-  return {xml:new XMLSerializer().serializeToString(xml),labels};
+  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings};
+}
+
+function alignScoreFingerings(mount){
+  for(const line of mount.querySelectorAll(".osmd-staffline")){
+    const groups=[];
+    for(const label of line.querySelectorAll(".osmd-fingering text")){
+      const box=label.getBoundingClientRect(), center=box.left+box.width/2;
+      let group=groups.find(item=>Math.abs(item.center-center)<3);
+      if(!group){group={center,labels:[]};groups.push(group);}
+      group.labels.push(label);
+    }
+    if(!groups.length) continue;
+    const baseline=Math.max(...groups.map(group=>Number(group.labels[0].getAttribute("y"))));
+    for(const group of groups){
+      group.labels.forEach((label,index)=>label.setAttribute("y",String(baseline+index*13)));
+    }
+  }
 }
 
 function placeScoreSolfege(mount,labels){
@@ -3793,12 +3810,16 @@ async function renderScore(container,xmlText){
     mount.textContent="";
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
-      drawFingerings:true,fingeringPosition:"below",fingeringInsideStafflines:false
+      drawFingerings:true,fingeringPosition:"below"
     });
     const score=scoreForPreview(xmlText);
     await osmd.load(score.xml);
     if(!mount.isConnected) return;
-    const draw=()=>{osmd.render();placeScoreSolfege(mount,score.labels);};
+    const draw=()=>{
+      osmd.render();
+      if(score.autoFingerings) alignScoreFingerings(mount);
+      placeScoreSolfege(mount,score.labels);
+    };
     draw();
     let width=mount.clientWidth;
     const observer=new ResizeObserver(()=>{
