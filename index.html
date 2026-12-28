@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.27｜原譜指法清晰版</title>
+<title>直笛音高挑戰 V5.28｜原譜指法直條對齊版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.27</h1>
+        <h1>🎵 直笛音高挑戰 V5.28</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3677,17 +3677,6 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
   ) || null;
 }
 
-function compactHeldHoles(held){
-  const groups=[];
-  for(let i=0;i<held.length;){
-    let end=i;
-    while(end+1<held.length && held[end+1]===held[end]+1) end++;
-    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
-    i=end+1;
-  }
-  return groups;
-}
-
 function compactFingering(pattern){
   const held=[],partial=[];
   for(let i=0;i<6;i++){
@@ -3702,7 +3691,13 @@ function compactFingering(pattern){
       if(small!=="0") partial.push(`${i}小${small==="h"?"半":""}`);
     }
   }
-  const groups=compactHeldHoles(held);
+  const groups=[];
+  for(let i=0;i<held.length;){
+    let end=i;
+    while(end+1<held.length && held[end+1]===held[end]+1) end++;
+    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
+    i=end+1;
+  }
   return [...groups,...partial].join(",")||"全開";
 }
 
@@ -3710,16 +3705,12 @@ function scoreForPreview(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
-  let originalWordFingerings=false;
-  for(const direction of xml.querySelectorAll('direction[placement="below"]')){
+  const originalWordFingerings=[...xml.querySelectorAll('direction[placement="below"]')].some(direction=>{
     const words=[...direction.querySelectorAll(":scope > direction-type > words")];
-    const raw=words.map(word=>word.textContent.replace(/\u2060/g,"").trim()).join(" ");
-    if(!raw || !/^[0-7,\s]+$/.test(raw)) continue;
-    originalWordFingerings=true;
-    words[0].textContent=compactHeldHoles([...raw.matchAll(/[0-7]/g)].map(match=>Number(match[0]))).join(",");
-    for(const attr of ["default-y","relative-y","relative-x"]) words[0].removeAttribute(attr);
-    words.slice(1).forEach(word=>word.remove());
-  }
+    return words.length && words.every(word=>
+      /^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,""))
+    );
+  });
   const hasScoreFingerings=!!xml.querySelector("fingering") || originalWordFingerings;
   const labels=[];
   for(const note of notes){
@@ -3775,21 +3766,19 @@ function alignScoreFingerings(mount){
 
 function alignScoreWordFingerings(mount){
   for(const line of mount.querySelectorAll(".osmd-staffline")){
-    const labels=[...line.querySelectorAll(".osmd-words > text")]
-      .filter(text=>/^[0-7,–]+$/.test(text.textContent.trim()));
+    const columns=[...line.querySelectorAll(".osmd-words")]
+      .map(group=>[...group.querySelectorAll("text")])
+      .filter(texts=>texts.length && texts.every(text=>
+        /^[0-7]$/.test(text.textContent.replace(/\u2060/g,"").trim())
+      ));
     const stave=line.querySelector(".vf-stave"), svg=line.closest("svg");
-    if(!labels.length||!stave||!svg) continue;
+    if(!columns.length||!stave||!svg) continue;
     const svgBox=svg.getBoundingClientRect(), staveBox=stave.getBoundingClientRect();
     const view=svg.viewBox.baseVal;
     const baseline=(staveBox.bottom-svgBox.top)*view.height/svgBox.height+view.y+30;
-    const rowEnds=[];
-    labels.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-    for(const text of labels){
-      const box=text.getBoundingClientRect();
-      let row=rowEnds.findIndex(right=>box.left>=right+4);
-      if(row<0) row=rowEnds.length;
-      rowEnds[row]=box.right;
-      text.setAttribute("y",String(baseline+row*22));
+    for(const texts of columns){
+      const firstY=Number(texts[0].getAttribute("y"));
+      texts.forEach(text=>text.setAttribute("y",String(baseline+Number(text.getAttribute("y"))-firstY)));
     }
   }
 }
