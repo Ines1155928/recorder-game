@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.17｜指法與短倚音版</title>
+<title>直笛音高挑戰 V5.18｜共用指法提示版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2133,7 +2133,10 @@ body:not(.setup-mode) > .setup-actions{
 .fingering-title{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;font-weight:900}
 .fingering-note{max-width:110px;padding:4px 7px;border:1px solid var(--note-color);border-radius:14px;color:var(--note-color);text-align:center;font-size:13px}
 .fingering-columns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+.fingering-columns.shared{grid-template-columns:1fr}
+.fingering-columns.shared .fingering-system{width:100%;max-width:150px;justify-self:center;--closed:var(--note-color);--stroke:#d5ebf8}
 .fingering-system{--closed:#30c8e5;--stroke:#a0ecf7;padding:5px 3px;border:1px solid #4e7493;border-radius:10px;background:#1d3958}
+.fingering-system[hidden]{display:none}
 .fingering-system.german{--closed:#ffb95e;--stroke:#ffe0ac}
 .fingering-system-title{text-align:center;color:var(--stroke);font-size:13px;font-weight:900}
 .fingering-row{height:27px;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -2162,7 +2165,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.17</h1>
+        <h1>🎵 直笛音高挑戰 V5.18</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2424,8 +2427,8 @@ body:not(.setup-mode) > .setup-actions{
     <canvas id="gameCanvas"></canvas>
     <aside id="fingeringPanel" class="fingering-panel" aria-label="目前音符的英式與德式指法">
       <div class="fingering-title"><span>指法提示</span><strong id="fingeringNote" class="fingering-note">—</strong></div>
-      <div class="fingering-columns">
-        <div class="fingering-system english"><div class="fingering-system-title">英式</div><div id="englishFingering"></div></div>
+      <div id="fingeringColumns" class="fingering-columns">
+        <div class="fingering-system english"><div id="englishFingeringTitle" class="fingering-system-title">英式</div><div id="englishFingering"></div></div>
         <div class="fingering-system german"><div class="fingering-system-title">德式</div><div id="germanFingering"></div></div>
       </div>
       <div class="fingering-key">實心按住・空心放開・半孔部分按住</div>
@@ -2662,6 +2665,7 @@ const liveFeedback=$("liveFeedback"), liveGrade=$("liveGrade");
 const liveFeedbackNote=$("liveFeedbackNote"), liveFeedbackHistory=$("liveFeedbackHistory");
 const meterFill=$("meterFill"), detectedNote=$("detectedNote"), statusText=$("statusText");
 const fingeringPanel=$("fingeringPanel"), fingeringNote=$("fingeringNote");
+const fingeringColumns=$("fingeringColumns"), englishFingeringTitle=$("englishFingeringTitle");
 const englishFingering=$("englishFingering"), germanFingering=$("germanFingering");
 const messageCard=$("messageCard"), messageMain=$("messageMain"), messageSub=$("messageSub");
 
@@ -3689,10 +3693,16 @@ function updateFingeringGuide(currentTick){
   state.fingeringEventId=ev.id;
   const note=NOTE_BY_ID[ev.noteId];
   const patterns=FINGERINGS[note.midi];
+  const englishPattern=Array.isArray(patterns)?patterns[0]:patterns;
+  const germanPattern=Array.isArray(patterns)?patterns[1]:patterns;
+  const shared=englishPattern===germanPattern;
   fingeringNote.textContent=`${ev.grace?"倚音 ":""}${note.label}`;
   fingeringPanel.style.setProperty("--note-color",note.color);
-  for(const [system,index] of [["english",0],["german",1]]){
-    const pattern=Array.isArray(patterns)?patterns[index]:patterns;
+  fingeringPanel.setAttribute("aria-label",shared?"英式與德式共用指法":"英式與德式不同指法");
+  fingeringColumns.classList.toggle("shared",shared);
+  germanFingering.parentElement.hidden=shared;
+  englishFingeringTitle.textContent=shared?"英式／德式共用":"英式";
+  for(const [system,pattern] of [["english",englishPattern],["german",germanPattern]]){
     fingeringHoles[system].forEach((hole,i)=>{
       hole.dataset.state=pattern[i];
     });
