@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.20｜樂譜唱名版</title>
+<title>直笛音高挑戰 V5.21｜樂譜唱名與指法版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.20</h1>
+        <h1>🎵 直笛音高挑戰 V5.21</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2393,7 +2393,7 @@ body:not(.setup-mode) > .setup-actions{
             <div class="preview-empty">選擇曲目後，這裡會顯示使用到的音高軌道。</div>
           </div>
           <section id="scoreSection" class="score-section" hidden>
-            <h2 style="margin-top:20px">④ 樂譜預覽（唱名）</h2>
+            <h2 style="margin-top:20px">④ 樂譜預覽（上方唱名、下方指法）</h2>
             <div id="setupScore" class="score-notation"></div>
           </section>
         </div>
@@ -3674,10 +3674,35 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
   ) || null;
 }
 
-function scoreWithSolfegeLabels(xmlText){
+function compactFingering(pattern){
+  const held=[],partial=[];
+  for(let i=0;i<6;i++){
+    if(pattern[i]==="1") held.push(i);
+    else if(pattern[i]==="h") partial.push(`${i}半`);
+  }
+  for(let i=6;i<=7;i++){
+    const large=pattern[2*i-6],small=pattern[2*i-5];
+    if(large==="1"&&small==="1") held.push(i);
+    else{
+      if(large!=="0") partial.push(`${i}大${large==="h"?"半":""}`);
+      if(small!=="0") partial.push(`${i}小${small==="h"?"半":""}`);
+    }
+  }
+  const groups=[];
+  for(let i=0;i<held.length;){
+    let end=i;
+    while(end+1<held.length && held[end+1]===held[end]+1) end++;
+    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
+    i=end+1;
+  }
+  return [...groups,...partial].join(",")||"全開";
+}
+
+function scoreForPreview(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
+  const labels=[];
   for(const note of notes){
     const step=note.querySelector(":scope > pitch > step")?.textContent;
     const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
@@ -3686,19 +3711,57 @@ function scoreWithSolfegeLabels(xmlText){
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
     const name=names[step];
     const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
-    const direction=xml.createElement("direction");
-    direction.setAttribute("placement","above");
-    const type=xml.createElement("direction-type");
-    const words=xml.createElement("words");
-    words.setAttribute("font-size","12");
-    words.setAttribute("color","#d96d13");
-    words.setAttribute("halign","center");
-    words.textContent=`${alter===1?"♯":alter===-1?"♭":""}${marked}`;
-    type.appendChild(words);
-    direction.appendChild(type);
-    note.parentNode.insertBefore(direction,note);
+    labels.push(`${alter===1?"♯":alter===-1?"♭":""}${marked}`);
+    const gameNote=musicXmlPitchToGameNote(step,octave,alter);
+    if(!gameNote||note.querySelector("fingering")) continue;
+    const patterns=FINGERINGS[gameNote.midi];
+    const [english,german]=Array.isArray(patterns)?patterns:[patterns,patterns];
+    let notations=note.querySelector(":scope > notations");
+    if(!notations){
+      notations=xml.createElement("notations");
+      note.insertBefore(notations,note.querySelector(":scope > lyric, :scope > play"));
+    }
+    let technical=notations.querySelector(":scope > technical");
+    if(!technical){technical=xml.createElement("technical");notations.appendChild(technical);}
+    const values=english===german
+      ? [compactFingering(english)]
+      : [`英 ${compactFingering(english)}`,`德 ${compactFingering(german)}`];
+    for(const value of values){
+      const fingering=xml.createElement("fingering");
+      fingering.setAttribute("placement","below");
+      fingering.textContent=value;
+      technical.appendChild(fingering);
+    }
   }
-  return new XMLSerializer().serializeToString(xml);
+  return {xml:new XMLSerializer().serializeToString(xml),labels};
+}
+
+function placeScoreSolfege(mount,labels){
+  const heads=[...mount.querySelectorAll(".vf-notehead")];
+  if(heads.length!==labels.length) return;
+  heads.forEach((head,index)=>{
+    const svg=head.ownerSVGElement;
+    const svgBox=svg.getBoundingClientRect(), headBox=head.getBoundingClientRect();
+    const staves=[...svg.querySelectorAll(".vf-stave")].map(stave=>stave.getBoundingClientRect())
+      .filter(box=>headBox.left>=box.left-8 && headBox.left<=box.right+8);
+    const staff=staves.sort((a,b)=>
+      Math.abs(headBox.top-a.top-a.height/2)-Math.abs(headBox.top-b.top-b.height/2)
+    )[0];
+    if(!staff) return;
+    const view=svg.viewBox.baseVal;
+    const x=(headBox.left+headBox.width/2-svgBox.left)*view.width/svgBox.width+view.x;
+    const y=(Math.min(staff.top-8,headBox.top-9)-svgBox.top)*view.height/svgBox.height+view.y;
+    const text=document.createElementNS("http://www.w3.org/2000/svg","text");
+    text.setAttribute("class","score-solfege");
+    text.setAttribute("x",String(x));
+    text.setAttribute("y",String(y));
+    text.setAttribute("text-anchor","middle");
+    text.setAttribute("font-size","15");
+    text.setAttribute("font-weight","600");
+    text.setAttribute("fill","#d96d13");
+    text.textContent=labels[index];
+    svg.appendChild(text);
+  });
 }
 
 async function renderScore(container,xmlText){
@@ -3719,10 +3782,20 @@ async function renderScore(container,xmlText){
     if(!mount.isConnected) return;
     mount.textContent="";
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
-      autoResize:true,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true
+      autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
+      drawFingerings:true,fingeringPosition:"below"
     });
-    await osmd.load(scoreWithSolfegeLabels(xmlText));
-    if(mount.isConnected) await osmd.render();
+    const score=scoreForPreview(xmlText);
+    await osmd.load(score.xml);
+    if(!mount.isConnected) return;
+    const draw=()=>{osmd.render();placeScoreSolfege(mount,score.labels);};
+    draw();
+    let width=mount.clientWidth;
+    const observer=new ResizeObserver(()=>{
+      if(!mount.isConnected){observer.disconnect();return;}
+      if(mount.clientWidth>0 && mount.clientWidth!==width){width=mount.clientWidth;draw();}
+    });
+    observer.observe(mount);
   }catch(err){
     console.error(err);
     if(container===setupScore) setupScoreXml=null;
