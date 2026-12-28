@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.23｜原譜指法優先版</title>
+<title>直笛音高挑戰 V5.24｜指法整齊排列版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.23</h1>
+        <h1>🎵 直笛音高挑戰 V5.24</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2331,6 +2331,7 @@ body:not(.setup-mode) > .setup-actions{
             <div class="info-item"><div id="songBpmLabel" class="info-label">原譜速度</div><div id="songOriginalBpm" class="info-value">—</div></div>
             <div class="info-item"><div class="info-label">小節 / 音符</div><div id="songStats" class="info-value">—</div></div>
           </div>
+          <button id="setupScoreBtn" type="button" hidden>檢視樂譜</button>
 
           <div id="selectedMeta" class="selected-meta"></div>
           <div id="noteTags" class="note-tags"></div>
@@ -2710,9 +2711,9 @@ const nextEnglishFingering=$("nextEnglishFingering"), nextGermanFingering=$("nex
 const nextFingeringWhen=$("nextFingeringWhen");
 const messageCard=$("messageCard"), messageMain=$("messageMain"), messageSub=$("messageSub");
 const scoreSection=$("scoreSection"), setupScore=$("setupScore"), gameScore=$("gameScore");
-const scoreBtn=$("scoreBtn"), scoreOverlay=$("scoreOverlay"), scoreCloseBtn=$("scoreCloseBtn");
+const scoreBtn=$("scoreBtn"), setupScoreBtn=$("setupScoreBtn"), scoreOverlay=$("scoreOverlay"), scoreCloseBtn=$("scoreCloseBtn");
 const scoreTitle=$("scoreTitle");
-let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false;
+let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=scoreBtn;
 let scoreLibraryPromise=null;
 
 const resultOverlay=$("resultOverlay");
@@ -2733,6 +2734,7 @@ function setSelectedPanelEmpty(message){
   state.song=null;
   state.selected=new Set();
   scoreSection.hidden=true;
+  setupScoreBtn.hidden=true;
   setupScoreXml=null;
   selectedPlaceholder.textContent=message;
   selectedPlaceholder.style.display="grid";
@@ -2797,6 +2799,7 @@ function displayLoadedSong(song,preferredBpm=null){
   selectedPlaceholder.style.display="none";
   selectedContent.style.display="block";
   scoreSection.hidden=!song.scoreXml;
+  setupScoreBtn.hidden=!song.scoreXml;
   if(song.scoreXml && setupScoreXml!==song.scoreXml){
     setupScoreXml=song.scoreXml;
     renderScore(setupScore,song.scoreXml);
@@ -3790,7 +3793,7 @@ async function renderScore(container,xmlText){
     mount.textContent="";
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
-      drawFingerings:true,fingeringPosition:"below"
+      drawFingerings:true,fingeringPosition:"below",fingeringInsideStafflines:false
     });
     const score=scoreForPreview(xmlText);
     await osmd.load(score.xml);
@@ -4220,7 +4223,7 @@ async function startGame(useMic){
   resultOverlay.hidden=true;
   scoreOverlay.hidden=true;
   scoreBtn.hidden=!state.song.scoreXml;
-  scoreBtn.disabled=true;
+  scoreBtn.disabled=false;
   messageCard.classList.remove("show");
   resetLiveFeedback();
   resetPitchOnsetTracking();
@@ -4286,16 +4289,15 @@ async function startGame(useMic){
     for(let i = 1; i <= countInBeats; i++){
       const delay = (i - 1) * beatMs;
       setTimeout(() => {
-        if(!state.running) return;
+        if(!state.running||state.paused) return;
         showMessage(String(i), i === countInBeats ? "下一拍正式開始" : "", Math.min(650, beatMs * .82));
         playClick(i === 1);
       }, delay);
     }
 
     setTimeout(() => {
-      if(!state.running) return;
+      if(!state.running||state.paused) return;
       state.speedControlsReady=true;
-      scoreBtn.disabled=false;
       updateSpeedButtonStates();
       showMessage("開始！", "", Math.min(500, beatMs * .7));
     }, countInDuration);
@@ -4321,10 +4323,11 @@ pauseBtn.addEventListener("click",()=>{
     state.lastFrame=now; requestAnimationFrame(loop);
   }
 });
-scoreBtn.addEventListener("click",()=>{
+function openScore(returnBtn){
   if(!state.song?.scoreXml) return;
+  scoreReturnBtn=returnBtn;
   scoreWasPaused=state.paused;
-  if(!state.paused) pauseBtn.click();
+  if(state.running && !state.paused) pauseBtn.click();
   scoreTitle.textContent=`${state.librarySong?.title||state.song.title}｜樂譜預覽`;
   scoreOverlay.hidden=false;
   if(gameScoreXml!==state.song.scoreXml){
@@ -4332,11 +4335,13 @@ scoreBtn.addEventListener("click",()=>{
     renderScore(gameScore,gameScoreXml);
   }
   scoreCloseBtn.focus();
-});
+}
+scoreBtn.addEventListener("click",()=>openScore(scoreBtn));
+setupScoreBtn.addEventListener("click",()=>openScore(setupScoreBtn));
 scoreCloseBtn.addEventListener("click",()=>{
   scoreOverlay.hidden=true;
   if(!scoreWasPaused && state.running && !state.finished) pauseBtn.click();
-  scoreBtn.focus();
+  scoreReturnBtn.focus();
 });
 backBtn.addEventListener("click",stopAndReturn);
 
