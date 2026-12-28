@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.25｜指法整齊排列版</title>
+<title>直笛音高挑戰 V5.26｜原譜指法整齊版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.25</h1>
+        <h1>🎵 直笛音高挑戰 V5.26</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3677,6 +3677,17 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
   ) || null;
 }
 
+function compactHeldHoles(held){
+  const groups=[];
+  for(let i=0;i<held.length;){
+    let end=i;
+    while(end+1<held.length && held[end+1]===held[end]+1) end++;
+    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
+    i=end+1;
+  }
+  return groups;
+}
+
 function compactFingering(pattern){
   const held=[],partial=[];
   for(let i=0;i<6;i++){
@@ -3691,13 +3702,7 @@ function compactFingering(pattern){
       if(small!=="0") partial.push(`${i}小${small==="h"?"半":""}`);
     }
   }
-  const groups=[];
-  for(let i=0;i<held.length;){
-    let end=i;
-    while(end+1<held.length && held[end+1]===held[end]+1) end++;
-    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
-    i=end+1;
-  }
+  const groups=compactHeldHoles(held);
   return [...groups,...partial].join(",")||"全開";
 }
 
@@ -3705,13 +3710,17 @@ function scoreForPreview(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
-  const hasScoreFingerings=!!xml.querySelector("fingering") ||
-    [...xml.querySelectorAll('direction[placement="below"]')].some(direction=>{
-      const words=[...direction.querySelectorAll("words")];
-      return words.length && words.every(word=>
-        /^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,""))
-      );
-    });
+  let originalWordFingerings=false;
+  for(const direction of xml.querySelectorAll('direction[placement="below"]')){
+    const words=[...direction.querySelectorAll(":scope > direction-type > words")];
+    const raw=words.map(word=>word.textContent.replace(/\u2060/g,"").trim()).join(" ");
+    if(!raw || !/^[0-7,\s]+$/.test(raw)) continue;
+    originalWordFingerings=true;
+    words[0].textContent=compactHeldHoles([...raw.matchAll(/[0-7]/g)].map(match=>Number(match[0]))).join(",");
+    for(const attr of ["default-y","relative-y","relative-x"]) words[0].removeAttribute(attr);
+    words.slice(1).forEach(word=>word.remove());
+  }
+  const hasScoreFingerings=!!xml.querySelector("fingering") || originalWordFingerings;
   const labels=[];
   for(const note of notes){
     if(note.getAttribute("print-object")==="no") continue;
@@ -3744,7 +3753,7 @@ function scoreForPreview(xmlText){
       technical.appendChild(fingering);
     }
   }
-  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings};
+  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings,originalWordFingerings};
 }
 
 function alignScoreFingerings(mount){
@@ -3761,6 +3770,19 @@ function alignScoreFingerings(mount){
     for(const group of groups){
       group.labels.forEach((label,index)=>label.setAttribute("y",String(baseline+index*13)));
     }
+  }
+}
+
+function alignScoreWordFingerings(mount){
+  for(const line of mount.querySelectorAll(".osmd-staffline")){
+    const labels=[...line.querySelectorAll(".osmd-words > text")]
+      .filter(text=>/^[0-7,–]+$/.test(text.textContent.trim()));
+    const stave=line.querySelector(".vf-stave"), svg=line.closest("svg");
+    if(!labels.length||!stave||!svg) continue;
+    const svgBox=svg.getBoundingClientRect(), staveBox=stave.getBoundingClientRect();
+    const view=svg.viewBox.baseVal;
+    const baseline=(staveBox.bottom-svgBox.top)*view.height/svgBox.height+view.y+30;
+    labels.forEach(text=>text.setAttribute("y",String(baseline)));
   }
 }
 
@@ -3818,6 +3840,7 @@ async function renderScore(container,xmlText){
     const draw=()=>{
       osmd.render();
       if(score.autoFingerings) alignScoreFingerings(mount);
+      if(score.originalWordFingerings) alignScoreWordFingerings(mount);
       placeScoreSolfege(mount,score.labels);
     };
     draw();
