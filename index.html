@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.11｜木質導唱版</title>
+<title>直笛音高挑戰 V5.12｜旋律提示按鈕版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -1896,21 +1896,41 @@ html.setup-mode body .setup-card{
   font-weight:900;
 }
 
-.game-guide-stat{
-  min-width:132px;
+.game-guide-controls{
+  position:absolute;
+  top:12px;
+  right:16px;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:6px;
+  border:2px solid #fff;
+  border-radius:15px;
+  background:rgba(246,249,251,.94);
+  box-shadow:0 6px 18px rgba(16,44,68,.2);
 }
-
-.hud .game-guide-select{
-  width:100%;
-  min-width:0;
-  margin-top:2px;
-  padding:5px 7px;
-  border:2px solid rgba(99,151,180,.32);
-  border-radius:9px;
+.game-guide-controls span{color:#315b75;font-size:13px;font-weight:900;padding:0 6px}
+.game-guide-controls button{
+  min-height:38px;
+  padding:6px 10px;
+  border:2px solid transparent;
+  border-radius:10px;
   color:#315b75;
-  background:#edf7fb;
-  font-size:12px;
+  background:#e6f0f5;
+  font-size:13px;
   font-weight:900;
+}
+.game-guide-controls button[aria-pressed="true"]{
+  color:#153b56;
+  background:#b9e9f8;
+  border-color:#4b9dc0;
+}
+.game-guide-controls button:focus-visible{outline:3px solid #ffb656;outline-offset:2px}
+@media(max-width:700px){
+  .game-guide-controls{top:8px;right:8px;gap:2px;padding:4px}
+  .game-guide-controls span{font-size:11px;padding:0 3px}
+  .game-guide-controls button{min-height:34px;padding:4px 6px;font-size:11px}
 }
 
 .game-speed-stat{
@@ -1991,15 +2011,6 @@ body:not(.setup-mode) > .setup-actions{
     font-size:18px;
   }
 
-  .game-guide-stat{
-    min-width:108px;
-    padding:4px 6px;
-  }
-
-  .hud .game-guide-select{
-    padding:4px 5px;
-    font-size:11px;
-  }
 }
 
 @media(min-width:901px) and (max-width:1280px){
@@ -2132,7 +2143,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.11</h1>
+        <h1>🎵 直笛音高挑戰 V5.12</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2362,14 +2373,6 @@ body:not(.setup-mode) > .setup-actions{
         <option value="falling" selected>發散式</option>
       </select>
     </div>
-    <div class="stat game-guide-stat">
-      <label class="stat-label" for="gameGuideModeSelect">旋律提示</label>
-      <select id="gameGuideModeSelect" class="game-guide-select" aria-label="遊戲中的旋律提示模式">
-        <option value="off" selected>關閉</option>
-        <option value="onset">音頭提示</option>
-        <option value="full">全程導唱</option>
-      </select>
-    </div>
     <div class="stat"><span class="stat-label">進度</span><span id="progressText" class="stat-value">0%</span></div>
     <div class="stat"><span class="stat-label">分數</span><span id="scoreText" class="stat-value">0</span></div>
 
@@ -2388,6 +2391,12 @@ body:not(.setup-mode) > .setup-actions{
 
   <div class="game-area">
     <canvas id="gameCanvas"></canvas>
+    <div id="gameGuideControls" class="game-guide-controls" role="group" aria-label="旋律提示">
+      <span aria-hidden="true">旋律提示</span>
+      <button type="button" data-guide-mode="off" aria-pressed="true">關閉</button>
+      <button type="button" data-guide-mode="onset" aria-pressed="false">音頭</button>
+      <button type="button" data-guide-mode="full" aria-pressed="false">全程導唱</button>
+    </div>
     <div class="center-message">
       <div id="messageCard" class="message-card">
         <div id="messageMain" class="message-main">準備</div>
@@ -2593,7 +2602,7 @@ const noteTags=$("noteTags"), parseWarning=$("parseWarning"), preview=$("preview
 const speedRange=$("speedRange"), speedValue=$("speedValue");
 const setupSpeedDown=$("setupSpeedDown"), setupSpeedUp=$("setupSpeedUp");
 const gameSpeedDown=$("gameSpeedDown"), gameSpeedUp=$("gameSpeedUp");
-const guideModeSelect=$("guideModeSelect"), gameGuideModeSelect=$("gameGuideModeSelect");
+const guideModeSelect=$("guideModeSelect"), gameGuideControls=$("gameGuideControls");
 const visualModeSelect=$("visualModeSelect"), gameVisualModeSelect=$("gameVisualModeSelect");
 const previewRange=$("previewRange"), previewValue=$("previewValue");
 const toleranceRange=$("toleranceRange"), toleranceValue=$("toleranceValue"), metronomeToggle=$("metronomeToggle");
@@ -3644,7 +3653,9 @@ function syncGuideMode(value,fromGame=false){
   const changed=state.guideMode!==mode;
   state.guideMode=mode;
   guideModeSelect.value=mode;
-  gameGuideModeSelect.value=mode;
+  gameGuideControls.querySelectorAll("button[data-guide-mode]").forEach(button=>{
+    button.setAttribute("aria-pressed",String(button.dataset.guideMode===mode));
+  });
   resetGuidePlayback();
 
   if(fromGame && state.running && changed){
@@ -3691,7 +3702,10 @@ setupSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP));
 gameSpeedDown.addEventListener("click",()=>adjustPracticeSpeed(-SPEED_STEP,true));
 gameSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP,true));
 guideModeSelect.addEventListener("change",()=>syncGuideMode(guideModeSelect.value));
-gameGuideModeSelect.addEventListener("change",()=>syncGuideMode(gameGuideModeSelect.value,true));
+gameGuideControls.addEventListener("click",event=>{
+  const button=event.target.closest("button[data-guide-mode]");
+  if(button) syncGuideMode(button.dataset.guideMode,true);
+});
 visualModeSelect.addEventListener("change",()=>syncVisualMode(visualModeSelect.value));
 gameVisualModeSelect.addEventListener("change",()=>syncVisualMode(gameVisualModeSelect.value,true));
 previewRange.addEventListener("input",()=>{
