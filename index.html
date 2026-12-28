@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.18｜共用指法提示版</title>
+<title>直笛音高挑戰 V5.19｜換指預告與樂譜預覽版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2147,6 +2147,22 @@ body:not(.setup-mode) > .setup-actions{
 .finger-hole[data-state="1"]{background:var(--closed)}
 .finger-hole[data-state="h"]{background:linear-gradient(90deg,var(--closed) 50%,#193650 50%)}
 .fingering-key{margin-top:7px;text-align:center;color:#b5d0df;font-size:10px;line-height:1.3}
+.next-fingering{margin-top:10px;padding-top:9px;border-top:2px solid var(--note-color)}
+.next-fingering[hidden]{display:none}
+.next-fingering .fingering-row{height:21px}
+.next-fingering .fingering-digit{font-size:14px}
+.next-fingering .fingering-system-title{font-size:11px}
+.next-fingering-when{margin-top:5px;text-align:center;color:#d5ebf8;font-size:12px;font-weight:900}
+.score-notation{max-height:460px;overflow:auto;padding:12px;border-radius:14px;background:#fff;color:#304f6b}
+.score-notation svg{max-width:100%;height:auto}
+.score-overlay{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:12px;background:rgba(12,31,52,.75)}
+.score-overlay[hidden],.score-section[hidden]{display:none}
+.score-dialog{width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:#edf5f8;color:#304f6b}
+.score-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.score-dialog-header h2{margin:0}
+.score-dialog .score-notation{max-height:none;min-height:0;flex:1}
+.hud #scoreBtn{min-height:42px;padding:5px 10px;color:#fff;background:#315f82;border:3px solid #194765;border-radius:12px;font-weight:900}
+.hud #scoreBtn[hidden]{display:none}
 #gameScreen[data-visual-mode="horizontal"] .fingering-panel{border-left-color:#4e7493;border-top:3px solid var(--note-color)}
 @media(max-width:900px){
   .fingering-panel{flex-basis:174px;padding:7px}
@@ -2165,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.18</h1>
+        <h1>🎵 直笛音高挑戰 V5.19</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2376,6 +2392,10 @@ body:not(.setup-mode) > .setup-actions{
           <div id="preview" class="preview">
             <div class="preview-empty">選擇曲目後，這裡會顯示使用到的音高軌道。</div>
           </div>
+          <section id="scoreSection" class="score-section" hidden>
+            <h2 style="margin-top:20px">④ 樂譜預覽（唱名／音名）</h2>
+            <div id="setupScore" class="score-notation"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -2419,6 +2439,7 @@ body:not(.setup-mode) > .setup-actions{
       <div id="liveFeedbackHistory" class="live-feedback-history" aria-label="最近四次判定"></div>
     </div>
 
+    <button id="scoreBtn" type="button" hidden>查看樂譜</button>
     <button id="pauseBtn" type="button" title="暫停" aria-label="暫停">⏸</button>
     <button id="backBtn" type="button" title="回設定" aria-label="回設定">⚙</button>
   </div>
@@ -2426,12 +2447,20 @@ body:not(.setup-mode) > .setup-actions{
   <div class="game-area">
     <canvas id="gameCanvas"></canvas>
     <aside id="fingeringPanel" class="fingering-panel" aria-label="目前音符的英式與德式指法">
-      <div class="fingering-title"><span>指法提示</span><strong id="fingeringNote" class="fingering-note">—</strong></div>
+      <div class="fingering-title"><span>現在</span><strong id="fingeringNote" class="fingering-note">—</strong></div>
       <div id="fingeringColumns" class="fingering-columns">
         <div class="fingering-system english"><div id="englishFingeringTitle" class="fingering-system-title">英式</div><div id="englishFingering"></div></div>
         <div class="fingering-system german"><div class="fingering-system-title">德式</div><div id="germanFingering"></div></div>
       </div>
       <div class="fingering-key">實心按住・空心放開・半孔部分按住</div>
+      <div id="nextFingering" class="next-fingering" hidden>
+        <div class="fingering-title"><span>下一個換指</span><strong id="nextFingeringNote" class="fingering-note">—</strong></div>
+        <div id="nextFingeringColumns" class="fingering-columns">
+          <div class="fingering-system english"><div id="nextEnglishFingeringTitle" class="fingering-system-title">英式</div><div id="nextEnglishFingering"></div></div>
+          <div class="fingering-system german"><div class="fingering-system-title">德式</div><div id="nextGermanFingering"></div></div>
+        </div>
+        <div id="nextFingeringWhen" class="next-fingering-when"></div>
+      </div>
     </aside>
     <div class="center-message">
       <div id="messageCard" class="message-card">
@@ -2491,6 +2520,13 @@ body:not(.setup-mode) > .setup-actions{
       <button id="resultRetryBtn" class="result-back-button" type="button" hidden>再練這一段</button>
       <button id="resultBackBtn" class="result-back-button" type="button">回到設定頁</button>
     </div>
+  </section>
+</div>
+
+<div id="scoreOverlay" class="score-overlay" hidden>
+  <section class="score-dialog" role="dialog" aria-modal="true" aria-labelledby="scoreTitle">
+    <div class="score-dialog-header"><h2 id="scoreTitle">樂譜預覽</h2><button id="scoreCloseBtn" type="button">關閉樂譜</button></div>
+    <div id="gameScore" class="score-notation"></div>
   </section>
 </div>
 
@@ -2626,7 +2662,8 @@ const state = {
   visualMode:"falling",
   guideEventId:null,
   guideVoice:null,
-  fingeringEventId:null
+  fingeringEventId:null,
+  nextFingeringEventId:null
 };
 
 const $ = id => document.getElementById(id);
@@ -2667,7 +2704,16 @@ const meterFill=$("meterFill"), detectedNote=$("detectedNote"), statusText=$("st
 const fingeringPanel=$("fingeringPanel"), fingeringNote=$("fingeringNote");
 const fingeringColumns=$("fingeringColumns"), englishFingeringTitle=$("englishFingeringTitle");
 const englishFingering=$("englishFingering"), germanFingering=$("germanFingering");
+const nextFingering=$("nextFingering"), nextFingeringNote=$("nextFingeringNote");
+const nextFingeringColumns=$("nextFingeringColumns"), nextEnglishFingeringTitle=$("nextEnglishFingeringTitle");
+const nextEnglishFingering=$("nextEnglishFingering"), nextGermanFingering=$("nextGermanFingering");
+const nextFingeringWhen=$("nextFingeringWhen");
 const messageCard=$("messageCard"), messageMain=$("messageMain"), messageSub=$("messageSub");
+const scoreSection=$("scoreSection"), setupScore=$("setupScore"), gameScore=$("gameScore");
+const scoreBtn=$("scoreBtn"), scoreOverlay=$("scoreOverlay"), scoreCloseBtn=$("scoreCloseBtn");
+const scoreTitle=$("scoreTitle");
+let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false;
+let scoreLibraryPromise=null;
 
 const resultOverlay=$("resultOverlay");
 const resultBackBtn=$("resultBackBtn");
@@ -2686,6 +2732,8 @@ function setRandomStatus(text,type=""){
 function setSelectedPanelEmpty(message){
   state.song=null;
   state.selected=new Set();
+  scoreSection.hidden=true;
+  setupScoreXml=null;
   selectedPlaceholder.textContent=message;
   selectedPlaceholder.style.display="grid";
   selectedContent.style.display="none";
@@ -2748,6 +2796,11 @@ function displayLoadedSong(song,preferredBpm=null){
 
   selectedPlaceholder.style.display="none";
   selectedContent.style.display="block";
+  scoreSection.hidden=!song.scoreXml;
+  if(song.scoreXml && setupScoreXml!==song.scoreXml){
+    setupScoreXml=song.scoreXml;
+    renderScore(setupScore,song.scoreXml);
+  }
 
   if(state.practiceMode==="library") updateSegmentSelection();
   else{
@@ -3608,7 +3661,8 @@ function parseMusicXML(xmlText, fallbackName){
 
   return{
     title, originalBpm:originalBpm||80, timeSignature:`${beats}/${beatType}`,
-    beats, beatType, measureCount, measureStarts, events, usedNotes, totalTicks, warnings
+    beats, beatType, measureCount, measureStarts, events, usedNotes, totalTicks, warnings,
+    scoreXml:xmlText
   };
 }
 
@@ -3618,6 +3672,58 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
     n.octave === octave &&
     n.alter === alter
   ) || null;
+}
+
+function scoreWithPitchLabels(xmlText){
+  const xml=new DOMParser().parseFromString(xmlText,"application/xml");
+  const notes=[...xml.querySelectorAll("part note")];
+  const verse=Math.max(0,...[...xml.querySelectorAll("lyric[number]")]
+    .map(item=>Number(item.getAttribute("number"))||0))+1;
+  for(const note of notes){
+    const step=note.querySelector(":scope > pitch > step")?.textContent;
+    const octave=note.querySelector(":scope > pitch > octave")?.textContent;
+    if(!step||!octave) continue;
+    const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
+    const gameNote=musicXmlPitchToGameNote(step,Number(octave),alter);
+    const name=`${step}${alter===1?"♯":alter===-1?"♭":""}${octave}`;
+    const lyric=xml.createElement("lyric");
+    lyric.setAttribute("number",String(verse));
+    const text=xml.createElement("text");
+    text.textContent=gameNote?`${gameNote.label}／${name}`:name;
+    lyric.appendChild(text);
+    note.appendChild(lyric);
+  }
+  return new XMLSerializer().serializeToString(xml);
+}
+
+async function renderScore(container,xmlText){
+  const mount=document.createElement("div");
+  mount.textContent="樂譜載入中…";
+  container.replaceChildren(mount);
+  try{
+    if(!scoreLibraryPromise){
+      scoreLibraryPromise=new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@3.0.0/build/opensheetmusicdisplay.min.js";
+        script.onload=resolve;
+        script.onerror=()=>{scoreLibraryPromise=null;reject(new Error("樂譜元件載入失敗"));};
+        document.head.appendChild(script);
+      });
+    }
+    await scoreLibraryPromise;
+    if(!mount.isConnected) return;
+    mount.textContent="";
+    const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
+      autoResize:true,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true
+    });
+    await osmd.load(scoreWithPitchLabels(xmlText));
+    if(mount.isConnected) await osmd.render();
+  }catch(err){
+    console.error(err);
+    if(container===setupScore) setupScoreXml=null;
+    if(container===gameScore) gameScoreXml=null;
+    if(mount.isConnected) container.textContent="這份樂譜暫時無法預覽。";
+  }
 }
 
 function renderSongInfo(){
@@ -3668,45 +3774,80 @@ function getSelectedNotes(){
     .sort((a,b) => a.midi - b.midi || a.label.localeCompare(b.label,"zh-Hant"));
 }
 
-const fingeringHoles={english:[],german:[]};
+const fingeringViews={
+  current:{container:fingeringPanel,note:fingeringNote,columns:fingeringColumns,
+    englishTitle:englishFingeringTitle,english:englishFingering,german:germanFingering,
+    holes:{english:[],german:[]}},
+  next:{container:nextFingering,note:nextFingeringNote,columns:nextFingeringColumns,
+    englishTitle:nextEnglishFingeringTitle,english:nextEnglishFingering,german:nextGermanFingering,
+    holes:{english:[],german:[]}}
+};
 function buildFingeringPanel(){
-  for(const [system,root] of [["english",englishFingering],["german",germanFingering]]){
-    for(let i=0;i<=7;i++){
-      const row=document.createElement("div");
-      row.className="fingering-row";
-      row.innerHTML=`<span class="fingering-digit">${i}</span><span class="fingering-holes">${
-        i<6 ? '<span class="finger-hole"></span>'
-          : '<span class="finger-hole"></span><span class="finger-hole small"></span>'
-      }</span>`;
-      root.appendChild(row);
+  for(const view of Object.values(fingeringViews)){
+    for(const [system,root] of [["english",view.english],["german",view.german]]){
+      for(let i=0;i<=7;i++){
+        const row=document.createElement("div");
+        row.className="fingering-row";
+        row.innerHTML=`<span class="fingering-digit">${i}</span><span class="fingering-holes">${
+          i<6 ? '<span class="finger-hole"></span>'
+            : '<span class="finger-hole"></span><span class="finger-hole small"></span>'
+        }</span>`;
+        root.appendChild(row);
+      }
+      view.holes[system]=[...root.querySelectorAll(".finger-hole")];
     }
-    fingeringHoles[system]=[...root.querySelectorAll(".finger-hole")];
+  }
+}
+
+function fingeringPair(ev){
+  const patterns=FINGERINGS[NOTE_BY_ID[ev.noteId].midi];
+  return Array.isArray(patterns)?patterns:[patterns,patterns];
+}
+
+function renderFingering(view,ev,patterns){
+  const note=NOTE_BY_ID[ev.noteId];
+  const [englishPattern,germanPattern]=patterns;
+  const shared=englishPattern===germanPattern;
+  view.note.textContent=`${ev.grace?"倚音 ":""}${note.label}`;
+  view.container.style.setProperty("--note-color",note.color);
+  view.container.setAttribute("aria-label",shared?"英式與德式共用指法":"英式與德式不同指法");
+  view.columns.classList.toggle("shared",shared);
+  view.german.parentElement.hidden=shared;
+  view.englishTitle.textContent=shared?"英式／德式共用":"英式";
+  for(const [system,pattern] of [["english",englishPattern],["german",germanPattern]]){
+    view.holes[system].forEach((hole,i)=>{
+      hole.dataset.state=pattern[i];
+    });
   }
 }
 
 function updateFingeringGuide(currentTick){
-  const ev=state.song?.events.find(item=>
+  const events=state.song?.events||[];
+  const index=events.findIndex(item=>
     currentTick<item.startTick+item.durationTick &&
     !state.eventStates.get(item.id)?.judged
   );
-  if(!ev || ev.id===state.fingeringEventId) return;
-  state.fingeringEventId=ev.id;
-  const note=NOTE_BY_ID[ev.noteId];
-  const patterns=FINGERINGS[note.midi];
-  const englishPattern=Array.isArray(patterns)?patterns[0]:patterns;
-  const germanPattern=Array.isArray(patterns)?patterns[1]:patterns;
-  const shared=englishPattern===germanPattern;
-  fingeringNote.textContent=`${ev.grace?"倚音 ":""}${note.label}`;
-  fingeringPanel.style.setProperty("--note-color",note.color);
-  fingeringPanel.setAttribute("aria-label",shared?"英式與德式共用指法":"英式與德式不同指法");
-  fingeringColumns.classList.toggle("shared",shared);
-  germanFingering.parentElement.hidden=shared;
-  englishFingeringTitle.textContent=shared?"英式／德式共用":"英式";
-  for(const [system,pattern] of [["english",englishPattern],["german",germanPattern]]){
-    fingeringHoles[system].forEach((hole,i)=>{
-      hole.dataset.state=pattern[i];
-    });
+  if(index<0){nextFingering.hidden=true;return;}
+  const ev=events[index];
+  const patterns=fingeringPair(ev);
+  if(ev.id!==state.fingeringEventId){
+    state.fingeringEventId=ev.id;
+    renderFingering(fingeringViews.current,ev,patterns);
   }
+  const next=events.slice(index+1).find(item=>{
+    const ahead=item.startTick-currentTick;
+    if(ahead<=0||ahead>TPQN*8) return false;
+    const other=fingeringPair(item);
+    return other[0]!==patterns[0]||other[1]!==patterns[1];
+  });
+  if(!next){nextFingering.hidden=true;state.nextFingeringEventId=null;return;}
+  if(next.id!==state.nextFingeringEventId){
+    state.nextFingeringEventId=next.id;
+    renderFingering(fingeringViews.next,next,fingeringPair(next));
+  }
+  const beats=(next.startTick-currentTick)/TPQN;
+  nextFingeringWhen.textContent=beats<=.5?"即將換指":`${Math.ceil(beats*2)/2} 拍後換指`;
+  nextFingering.hidden=false;
 }
 function getTrackY(index,count,height){
   const topPad=Math.max(42,height*.12), bottomPad=Math.max(42,height*.12);
@@ -3992,6 +4133,9 @@ async function startGame(useMic){
   }
 
   resultOverlay.hidden=true;
+  scoreOverlay.hidden=true;
+  scoreBtn.hidden=!state.song.scoreXml;
+  scoreBtn.disabled=true;
   messageCard.classList.remove("show");
   resetLiveFeedback();
   resetPitchOnsetTracking();
@@ -4000,6 +4144,8 @@ async function startGame(useMic){
   state.nextMetronomeBeat=0;
   resetGuidePlayback();
   state.fingeringEventId=null;
+  state.nextFingeringEventId=null;
+  nextFingering.hidden=true;
   state.speedControlsReady=true;
   updateSpeedButtonStates();
   for(const ev of state.song.events){
@@ -4064,6 +4210,7 @@ async function startGame(useMic){
     setTimeout(() => {
       if(!state.running) return;
       state.speedControlsReady=true;
+      scoreBtn.disabled=false;
       updateSpeedButtonStates();
       showMessage("開始！", "", Math.min(500, beatMs * .7));
     }, countInDuration);
@@ -4089,6 +4236,23 @@ pauseBtn.addEventListener("click",()=>{
     state.lastFrame=now; requestAnimationFrame(loop);
   }
 });
+scoreBtn.addEventListener("click",()=>{
+  if(!state.song?.scoreXml) return;
+  scoreWasPaused=state.paused;
+  if(!state.paused) pauseBtn.click();
+  scoreTitle.textContent=`${state.librarySong?.title||state.song.title}｜樂譜預覽`;
+  scoreOverlay.hidden=false;
+  if(gameScoreXml!==state.song.scoreXml){
+    gameScoreXml=state.song.scoreXml;
+    renderScore(gameScore,gameScoreXml);
+  }
+  scoreCloseBtn.focus();
+});
+scoreCloseBtn.addEventListener("click",()=>{
+  scoreOverlay.hidden=true;
+  if(!scoreWasPaused && state.running && !state.finished) pauseBtn.click();
+  scoreBtn.focus();
+});
 backBtn.addEventListener("click",stopAndReturn);
 
 resultBackBtn.addEventListener("click",()=>{
@@ -4099,6 +4263,7 @@ resultRetryBtn.addEventListener("click",()=>startGame(!state.demoMode));
 
 function stopAndReturn(){
   resultOverlay.hidden=true;
+  scoreOverlay.hidden=true;
   resetLiveFeedback();
   resetPitchOnsetTracking();
   resetGuidePlayback();
