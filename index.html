@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.26｜原譜指法整齊版</title>
+<title>直笛音高挑戰 V5.27｜原譜指法清晰版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.26</h1>
+        <h1>🎵 直笛音高挑戰 V5.27</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3782,7 +3782,15 @@ function alignScoreWordFingerings(mount){
     const svgBox=svg.getBoundingClientRect(), staveBox=stave.getBoundingClientRect();
     const view=svg.viewBox.baseVal;
     const baseline=(staveBox.bottom-svgBox.top)*view.height/svgBox.height+view.y+30;
-    labels.forEach(text=>text.setAttribute("y",String(baseline)));
+    const rowEnds=[];
+    labels.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+    for(const text of labels){
+      const box=text.getBoundingClientRect();
+      let row=rowEnds.findIndex(right=>box.left>=right+4);
+      if(row<0) row=rowEnds.length;
+      rowEnds[row]=box.right;
+      text.setAttribute("y",String(baseline+row*22));
+    }
   }
 }
 
