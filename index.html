@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.14｜平板觸控版</title>
+<title>直笛音高挑戰 V5.15｜細緻判定回饋版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2131,7 +2131,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.14</h1>
+        <h1>🎵 直笛音高挑戰 V5.15</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -4287,13 +4287,11 @@ function judgeSong(dt,currentTick){
       st.attackHit=true;
       st.attackOffsetTick=onsetTick-ev.startTick;
 
-      flashReceiver(ev.noteId);
-      const receiver=visualReceiverPosition(ev.noteId);
-      burst(
-        receiver.x,
-        receiver.y,
-        NOTE_BY_ID[ev.noteId].color
-      );
+      if(state.visualMode!=="falling"){
+        flashReceiver(ev.noteId);
+        const receiver=visualReceiverPosition(ev.noteId);
+        burst(receiver.x,receiver.y,NOTE_BY_ID[ev.noteId].color);
+      }
     }
 
     // 只有成功抓到拍點起音之後，才開始累積音值。
@@ -4307,7 +4305,7 @@ function judgeSong(dt,currentTick){
       st.correctTicks+=dt*(state.practiceBpm/60)*TPQN;
 
       const isLong=ev.durationTick>=TPQN*1.5;
-      if(isLong){
+      if(isLong && state.visualMode!=="falling"){
         st.holdParticleTimer=(st.holdParticleTimer||0)+dt;
 
         while(st.holdParticleTimer>=0.045){
@@ -4827,6 +4825,15 @@ function drawFallingGame(currentTick){
     const bottomPoint=getFallingTrackPoint(index,selected.length,w,receiverY,receiverY);
     const x=bottomPoint.x;
     const feedback=getReceiverFeedback(note.id,currentTick,now);
+    const approaching=state.song.events.find(ev=>
+      ev.noteId===note.id && currentTick<ev.startTick && currentTick>=ev.startTick-TPQN*.5
+    );
+    const approach=approaching ? 1-(approaching.startTick-currentTick)/(TPQN*.5) : 0;
+    const activeEvent=feedback.activeEvent;
+    const arrival=activeEvent
+      ? Math.max(0,1-(currentTick-activeEvent.startTick)/(TPQN*.35))
+      : 0;
+    const activeState=activeEvent ? state.eventStates.get(activeEvent.id) : null;
 
     ctx.save();
     ctx.globalAlpha=.14;
@@ -4863,7 +4870,7 @@ function drawFallingGame(currentTick){
     receiverGrad.addColorStop(1,"#12213e");
     ctx.fillStyle=receiverGrad;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=7;
+    ctx.shadowBlur=7+approach*15;
     ctx.beginPath();
     ctx.arc(0,0,targetR,0,Math.PI*2);
     ctx.fill();
@@ -4891,30 +4898,36 @@ function drawFallingGame(currentTick){
       ctx.shadowBlur=0;
     }
 
-    const flashProgress=Math.max(feedback.flashProgress,feedback.repeatFlashProgress);
-    if(flashProgress>0){
-      const p=1-flashProgress;
-      ctx.globalAlpha=flashProgress*.9;
-      ctx.strokeStyle="#fff";
-      ctx.lineWidth=5;
+    if(arrival>0){
+      const p=1-arrival;
+      ctx.globalAlpha=arrival*.65;
+      ctx.strokeStyle=note.color;
+      ctx.lineWidth=2.5;
       ctx.shadowColor=note.color;
-      ctx.shadowBlur=28;
+      ctx.shadowBlur=12;
       ctx.beginPath();
-      ctx.arc(0,0,targetR+10+p*20,0,Math.PI*2);
+      ctx.arc(0,0,targetR+5+p*15,0,Math.PI*2);
       ctx.stroke();
       ctx.shadowBlur=0;
       ctx.globalAlpha=1;
     }
 
-    if(feedback.hold){
-      ctx.strokeStyle="#fff";
-      ctx.lineWidth=5;
-      ctx.shadowColor=note.color;
-      ctx.shadowBlur=28;
+    if(activeEvent?.durationTick>=TPQN*1.5 && activeState?.attackHit){
+      const progress=Math.min(1,activeState.correctTicks/activeEvent.durationTick);
+      ctx.strokeStyle=note.color;
+      ctx.lineWidth=4;
+      ctx.lineCap="round";
       ctx.beginPath();
-      ctx.arc(0,0,targetR+8,0,Math.PI*2);
+      ctx.arc(0,0,targetR+7,-Math.PI/2,-Math.PI/2+progress*Math.PI*2);
       ctx.stroke();
-      ctx.shadowBlur=0;
+    }
+
+    if(activeState?.attackHit && arrival>0){
+      ctx.fillStyle="#d9ffe5";
+      ctx.font="900 16px sans-serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillText("✓",targetR+10,-targetR-5);
     }
 
     ctx.fillStyle="#fff";
