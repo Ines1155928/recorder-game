@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.28｜原譜指法直條對齊版</title>
+<title>直笛音高挑戰 V5.29｜短倚音唱名與指法修正版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.28</h1>
+        <h1>🎵 直笛音高挑戰 V5.29</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3712,6 +3712,22 @@ function scoreForPreview(xmlText){
     );
   });
   const hasScoreFingerings=!!xml.querySelector("fingering") || originalWordFingerings;
+  const graceFingerings=originalWordFingerings
+    ? notes.filter(note=>note.getAttribute("print-object")!=="no" && note.querySelector(":scope > grace")).map(note=>{
+      const pitch=note.querySelector(":scope > pitch");
+      const gameNote=musicXmlPitchToGameNote(pitch?.querySelector("step")?.textContent,
+        Number(pitch?.querySelector("octave")?.textContent),Number(pitch?.querySelector("alter")?.textContent||0));
+      const pattern=FINGERINGS[gameNote?.midi];
+      if(!pattern||Array.isArray(pattern)||note.querySelector("fingering")) return null;
+      const digits=[...pattern.slice(0,6)].flatMap((hole,index)=>hole==="1"?[String(index)]:[]);
+      for(const hole of [6,7]) if(pattern.slice(hole*2-6,hole*2-4)==="11") digits.push(String(hole));
+      const preceding=note.previousElementSibling;
+      const marked=preceding?.matches('direction[placement="below"]')
+        ? [...preceding.querySelectorAll("words")].map(word=>word.textContent.replace(/\u2060/g,"").trim()).join("")
+        : "";
+      return marked===digits.join("")?null:digits;
+    })
+    : [];
   const labels=[];
   for(const note of notes){
     if(note.getAttribute("print-object")==="no") continue;
@@ -3744,7 +3760,7 @@ function scoreForPreview(xmlText){
       technical.appendChild(fingering);
     }
   }
-  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings,originalWordFingerings};
+  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings,originalWordFingerings,graceFingerings};
 }
 
 function alignScoreFingerings(mount){
@@ -3783,8 +3799,36 @@ function alignScoreWordFingerings(mount){
   }
 }
 
+function placeScoreGraceFingerings(mount,fingerings){
+  if(!fingerings.length) return;
+  const heads=[...mount.querySelectorAll(".vf-modifiers .vf-notehead")];
+  if(heads.length!==fingerings.length) return;
+  heads.forEach((head,index)=>{
+    const digits=fingerings[index], stave=head.closest(".osmd-staffline")?.querySelector(".vf-stave");
+    if(!digits||!stave) return;
+    const svg=head.ownerSVGElement, svgBox=svg.getBoundingClientRect();
+    const headBox=head.getBoundingClientRect(), staveBox=stave.getBoundingClientRect(), view=svg.viewBox.baseVal;
+    const x=(headBox.left+headBox.width/2-svgBox.left)*view.width/svgBox.width+view.x;
+    const y=(staveBox.bottom-svgBox.top)*view.height/svgBox.height+view.y+30;
+    digits.forEach((digit,i)=>{
+      const text=document.createElementNS("http://www.w3.org/2000/svg","text");
+      text.setAttribute("class","score-grace-fingering");
+      text.setAttribute("x",String(x));
+      text.setAttribute("y",String(y+i*20));
+      text.setAttribute("text-anchor","middle");
+      text.setAttribute("font-size","20");
+      text.setAttribute("fill","#C0392B");
+      text.textContent=digit;
+      svg.appendChild(text);
+    });
+  });
+}
+
 function placeScoreSolfege(mount,labels){
-  const heads=[...mount.querySelectorAll(".vf-notehead")];
+  const heads=[...mount.querySelectorAll(".vf-measure")].flatMap(measure=>
+    [...measure.querySelectorAll(".vf-notehead")]
+      .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
+  );
   if(heads.length!==labels.length) return;
   heads.forEach((head,index)=>{
     const svg=head.ownerSVGElement;
@@ -3838,6 +3882,7 @@ async function renderScore(container,xmlText){
       osmd.render();
       if(score.autoFingerings) alignScoreFingerings(mount);
       if(score.originalWordFingerings) alignScoreWordFingerings(mount);
+      placeScoreGraceFingerings(mount,score.graceFingerings);
       placeScoreSolfege(mount,score.labels);
     };
     draw();
