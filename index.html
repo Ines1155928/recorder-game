@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.10｜旋律提示版</title>
+<title>直笛音高挑戰 V5.11｜木質導唱版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2132,7 +2132,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.10</h1>
+        <h1>🎵 直笛音高挑戰 V5.11</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2320,8 +2320,8 @@ body:not(.setup-mode) > .setup-actions{
             <div class="option-row guide-option-row">
               <label for="visualModeSelect">遊戲呈現</label>
               <select id="visualModeSelect" class="guide-mode-select">
-                <option value="horizontal" selected>橫向軌道</option>
-                <option value="falling">發散式軌道</option>
+                <option value="horizontal">橫向軌道</option>
+                <option value="falling" selected>發散式軌道</option>
               </select>
             </div>
             <div class="option-help">發散式軌道會從下方判定點向上方展開，音符沿斜向軌道落下，方便辨認不同音高。</div>
@@ -2358,8 +2358,8 @@ body:not(.setup-mode) > .setup-actions{
     <div class="stat visual-mode-stat">
       <label class="stat-label" for="gameVisualModeSelect">遊戲呈現</label>
       <select id="gameVisualModeSelect" class="game-visual-select" aria-label="遊戲呈現模式">
-        <option value="horizontal" selected>橫向</option>
-        <option value="falling">發散式</option>
+        <option value="horizontal">橫向</option>
+        <option value="falling" selected>發散式</option>
       </select>
     </div>
     <div class="stat game-guide-stat">
@@ -2564,7 +2564,7 @@ const state = {
   shuffleEachStart:true,
   speedControlsReady:false,
   guideMode:"off",
-  visualMode:"horizontal",
+  visualMode:"falling",
   guideEventId:null,
   guideVoice:null
 };
@@ -3667,7 +3667,7 @@ const VISUAL_MODES={
 function syncVisualMode(value,fromGame=false){
   const mode=Object.prototype.hasOwnProperty.call(VISUAL_MODES,value)
     ? value
-    : "horizontal";
+    : "falling";
   const changed=state.visualMode!==mode;
   state.visualMode=mode;
   visualModeSelect.value=mode;
@@ -4504,17 +4504,19 @@ function playGuideTone(noteId,sustain=false){
   const brightGain=ac.createGain();
   const gain=ac.createGain();
   const now=ac.currentTime;
-  const peak=sustain?.13:.17;
+  const peak=sustain?.22:.25;
 
-  // 基音使用圓潤三角波，高八度加入少量方波泛音；比原本單一音色更容易從直笛聲中辨識。
-  mainOsc.type="triangle";
+  // 木槌音頭短暫帶出泛音；長音只保留柔和的基音。
+  mainOsc.type="sine";
   mainOsc.frequency.setValueAtTime(note.freq,now);
-  brightOsc.type="square";
+  brightOsc.type="sine";
   brightOsc.frequency.setValueAtTime(note.freq*2,now);
-  mainGain.gain.setValueAtTime(.82,now);
-  brightGain.gain.setValueAtTime(sustain?.18:.24,now);
+  mainGain.gain.setValueAtTime(1,now);
+  mainGain.gain.exponentialRampToValueAtTime(.6,now+.28);
+  brightGain.gain.setValueAtTime(.16,now);
+  brightGain.gain.exponentialRampToValueAtTime(.0001,now+.22);
   gain.gain.setValueAtTime(.0001,now);
-  gain.gain.exponentialRampToValueAtTime(peak,now+.014);
+  gain.gain.exponentialRampToValueAtTime(peak,now+.018);
 
   const oscillators=[mainOsc,brightOsc];
   const voice={ac,oscillators,gain};
