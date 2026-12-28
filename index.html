@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.19｜換指預告與樂譜預覽版</title>
+<title>直笛音高挑戰 V5.20｜樂譜唱名版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2181,7 +2181,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.19</h1>
+        <h1>🎵 直笛音高挑戰 V5.20</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2393,7 +2393,7 @@ body:not(.setup-mode) > .setup-actions{
             <div class="preview-empty">選擇曲目後，這裡會顯示使用到的音高軌道。</div>
           </div>
           <section id="scoreSection" class="score-section" hidden>
-            <h2 style="margin-top:20px">④ 樂譜預覽（唱名／音名）</h2>
+            <h2 style="margin-top:20px">④ 樂譜預覽（唱名）</h2>
             <div id="setupScore" class="score-notation"></div>
           </section>
         </div>
@@ -3674,24 +3674,29 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
   ) || null;
 }
 
-function scoreWithPitchLabels(xmlText){
+function scoreWithSolfegeLabels(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
-  const verse=Math.max(0,...[...xml.querySelectorAll("lyric[number]")]
-    .map(item=>Number(item.getAttribute("number"))||0))+1;
+  const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
   for(const note of notes){
     const step=note.querySelector(":scope > pitch > step")?.textContent;
-    const octave=note.querySelector(":scope > pitch > octave")?.textContent;
-    if(!step||!octave) continue;
+    const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
+    if(!names[step]||!octaveText) continue;
+    const octave=Number(octaveText);
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
-    const gameNote=musicXmlPitchToGameNote(step,Number(octave),alter);
-    const name=`${step}${alter===1?"♯":alter===-1?"♭":""}${octave}`;
-    const lyric=xml.createElement("lyric");
-    lyric.setAttribute("number",String(verse));
-    const text=xml.createElement("text");
-    text.textContent=gameNote?`${gameNote.label}／${name}`:name;
-    lyric.appendChild(text);
-    note.appendChild(lyric);
+    const name=names[step];
+    const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
+    const direction=xml.createElement("direction");
+    direction.setAttribute("placement","above");
+    const type=xml.createElement("direction-type");
+    const words=xml.createElement("words");
+    words.setAttribute("font-size","12");
+    words.setAttribute("color","#d96d13");
+    words.setAttribute("halign","center");
+    words.textContent=`${alter===1?"♯":alter===-1?"♭":""}${marked}`;
+    type.appendChild(words);
+    direction.appendChild(type);
+    note.parentNode.insertBefore(direction,note);
   }
   return new XMLSerializer().serializeToString(xml);
 }
@@ -3716,7 +3721,7 @@ async function renderScore(container,xmlText){
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:true,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true
     });
-    await osmd.load(scoreWithPitchLabels(xmlText));
+    await osmd.load(scoreWithSolfegeLabels(xmlText));
     if(mount.isConnected) await osmd.render();
   }catch(err){
     console.error(err);
