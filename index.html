@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.15｜細緻判定回饋版</title>
+<title>直笛音高挑戰 V5.16｜分段練習版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2120,6 +2120,12 @@ body:not(.setup-mode) > .setup-actions{
   .game-mode-controls .stat-label{font-size:11px}
   .hud .game-mode-controls button{min-height:32px;padding:4px 6px;font-size:11px}
 }
+.segment-controls{display:grid;gap:9px;padding:12px;border:1px solid rgba(85,216,255,.35);border-radius:14px;background:rgba(85,216,255,.08)}
+.segment-controls[hidden]{display:none}
+.segment-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted)}
+.segment-range select{width:auto;min-width:90px}
+.segment-range select:disabled{opacity:.45}
+.segment-status{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body class="setup-mode">
@@ -2131,7 +2137,7 @@ body:not(.setup-mode) > .setup-actions{
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.15</h1>
+        <h1>🎵 直笛音高挑戰 V5.16</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2287,6 +2293,14 @@ body:not(.setup-mode) > .setup-actions{
           <div id="parseWarning" class="warn-box"></div>
 
           <div class="option-group" style="margin-top:16px">
+            <div id="segmentControls" class="segment-controls" hidden>
+              <label class="check-row"><input id="segmentToggle" type="checkbox"> 分段練習</label>
+              <div class="segment-range">
+                <span>第</span><select id="segmentStart" class="library-control" aria-label="起始小節" disabled></select><span>小節到第</span>
+                <select id="segmentEnd" class="library-control" aria-label="結束小節" disabled></select><span>小節</span>
+              </div>
+              <div id="segmentStatus" class="segment-status">預設練習全曲。</div>
+            </div>
             <div class="option-row speed-option-row">
               <label for="speedRange">速度調整</label>
               <div class="speed-range-control">
@@ -2438,6 +2452,7 @@ body:not(.setup-mode) > .setup-actions{
     <div id="resultAdvice" class="result-advice"></div>
 
     <div class="result-actions">
+      <button id="resultRetryBtn" class="result-back-button" type="button" hidden>再練這一段</button>
       <button id="resultBackBtn" class="result-back-button" type="button">回到設定頁</button>
     </div>
   </section>
@@ -2584,6 +2599,8 @@ const selectionHeading=$("selectionHeading"), previewHeading=$("previewHeading")
 const songInfo=$("songInfo"), songTitle=$("songTitle"), songTime=$("songTime");
 const songBpmLabel=$("songBpmLabel"), songOriginalBpm=$("songOriginalBpm"), songStats=$("songStats");
 const noteTags=$("noteTags"), parseWarning=$("parseWarning"), preview=$("preview");
+const segmentControls=$("segmentControls"), segmentToggle=$("segmentToggle");
+const segmentStart=$("segmentStart"), segmentEnd=$("segmentEnd"), segmentStatus=$("segmentStatus");
 
 const speedRange=$("speedRange"), speedValue=$("speedValue");
 const setupSpeedDown=$("setupSpeedDown"), setupSpeedUp=$("setupSpeedUp");
@@ -2601,6 +2618,7 @@ const messageCard=$("messageCard"), messageMain=$("messageMain"), messageSub=$("
 
 const resultOverlay=$("resultOverlay");
 const resultBackBtn=$("resultBackBtn");
+const resultRetryBtn=$("resultRetryBtn");
 const resultSongName=$("resultSongName"), resultScoreRate=$("resultScoreRate");
 const resultScoreText=$("resultScoreText"), resultAccuracyText=$("resultAccuracyText");
 const resultGradeGrid=$("resultGradeGrid"), resultNoteList=$("resultNoteList");
@@ -2622,6 +2640,52 @@ function setSelectedPanelEmpty(message){
   demoBtn.disabled=true;
 }
 
+function makeSegmentSong(song,start,end){
+  const firstTick=song.measureStarts[start-1];
+  const lastTick=song.measureStarts[end];
+  const events=song.events.flatMap(ev=>{
+    const from=Math.max(firstTick,ev.startTick);
+    const to=Math.min(lastTick,ev.startTick+ev.durationTick);
+    return to>from ? [{...ev,startTick:from-firstTick,durationTick:to-from}] : [];
+  });
+  const usedNotes=[...new Set(events.map(ev=>ev.noteId))];
+  return {...song,title:`${song.title}｜第 ${start}～${end} 小節`,
+    measureCount:end-start+1,events,usedNotes,totalTicks:lastTick-firstTick,
+    segmentRange:{start,end}};
+}
+
+function updateSegmentSelection(){
+  if(state.practiceMode!=="library" || !state.librarySong) return;
+  const enabled=segmentToggle.checked;
+  segmentStart.disabled=!enabled;
+  segmentEnd.disabled=!enabled;
+  const start=Number(segmentStart.value)||1;
+  const end=Number(segmentEnd.value)||state.librarySong.measureCount;
+  state.song=enabled
+    ? makeSegmentSong(state.librarySong,start,end)
+    : state.librarySong;
+  state.selected=new Set(state.song.usedNotes);
+  segmentStatus.textContent=enabled
+    ? state.song.events.length
+      ? `練習第 ${start}～${end} 小節，共 ${state.song.events.length} 個音符。`
+      : "這段沒有可練習的音符，請換一段。"
+    : `預設練習全曲，共 ${state.librarySong.measureCount} 小節。`;
+  renderSongInfo();
+  renderPreview();
+  startBtn.disabled=!state.song.events.length;
+  demoBtn.disabled=!state.song.events.length;
+}
+
+segmentToggle.addEventListener("change",updateSegmentSelection);
+segmentStart.addEventListener("change",()=>{
+  if(Number(segmentStart.value)>Number(segmentEnd.value)) segmentEnd.value=segmentStart.value;
+  updateSegmentSelection();
+});
+segmentEnd.addEventListener("change",()=>{
+  if(Number(segmentEnd.value)<Number(segmentStart.value)) segmentStart.value=segmentEnd.value;
+  updateSegmentSelection();
+});
+
 function displayLoadedSong(song,preferredBpm=null){
   state.song=song;
   state.selected=new Set(song.usedNotes);
@@ -2632,11 +2696,13 @@ function displayLoadedSong(song,preferredBpm=null){
   selectedPlaceholder.style.display="none";
   selectedContent.style.display="block";
 
-  renderSongInfo();
-  renderPreview();
-
-  startBtn.disabled=false;
-  demoBtn.disabled=false;
+  if(state.practiceMode==="library") updateSegmentSelection();
+  else{
+    renderSongInfo();
+    renderPreview();
+    startBtn.disabled=false;
+    demoBtn.disabled=false;
+  }
 }
 
 function setPracticeMode(mode){
@@ -2650,6 +2716,7 @@ function setPracticeMode(mode){
 
   libraryModePanel.hidden=random;
   randomModePanel.hidden=!random;
+  segmentControls.hidden=random;
 
   selectionHeading.textContent=random
     ? "③ 已選音與練習設定"
@@ -3229,6 +3296,15 @@ function applyLoadedSong(song,sourceLabel,preferredBpm=null,mode="library"){
     state.randomSong=song;
   }else{
     state.librarySong=song;
+    segmentToggle.checked=false;
+    segmentStart.innerHTML="";
+    segmentEnd.innerHTML="";
+    for(let i=1;i<=song.measureCount;i++){
+      segmentStart.add(new Option(String(i),String(i)));
+      segmentEnd.add(new Option(String(i),String(i)));
+    }
+    segmentStart.value="1";
+    segmentEnd.value=String(song.measureCount);
   }
 
   if(state.practiceMode===mode){
@@ -3335,12 +3411,14 @@ function parseMusicXML(xmlText, fallbackName){
   let originalBpm=null;
   let absoluteTick=0;
   let measureCount=0;
+  const measureStarts=[];
   let voiceWarnings=false, chordWarnings=false, unsupportedPitch=false;
   const rawEvents=[];
   const activeTies=new Map();
 
   const measures=[...part.querySelectorAll(":scope > measure")];
   for(const measure of measures){
+    measureStarts.push(absoluteTick);
     measureCount++;
     let cursorTick=absoluteTick;
     let maxTick=absoluteTick;
@@ -3446,6 +3524,7 @@ function parseMusicXML(xmlText, fallbackName){
 
   const usedNotes=[...new Set(events.map(e=>e.noteId))].sort((a,b)=>NOTES.findIndex(n=>n.id===a)-NOTES.findIndex(n=>n.id===b));
   const totalTicks=Math.max(absoluteTick,...events.map(e=>e.startTick+e.durationTick));
+  measureStarts.push(totalTicks);
   const warnings=[];
   if(voiceWarnings) warnings.push("偵測到多聲部/backup 記號；目前以第一個可用旋律目標為主。");
   if(chordWarnings) warnings.push("偵測到同時發聲或和弦；目前同一拍只保留一個遊戲目標音。");
@@ -3453,7 +3532,7 @@ function parseMusicXML(xmlText, fallbackName){
 
   return{
     title, originalBpm:originalBpm||80, timeSignature:`${beats}/${beatType}`,
-    beats, beatType, measureCount, events, usedNotes, totalTicks, warnings
+    beats, beatType, measureCount, measureStarts, events, usedNotes, totalTicks, warnings
   };
 }
 
@@ -3787,7 +3866,7 @@ async function startGame(useMic){
   state.demoMode=!useMic;
   if(useMic){
     startBtn.disabled=true; startBtn.textContent="正在啟用麥克風…";
-    try{await initMic()}catch(err){
+    try{if(!state.mediaStream) await initMic()}catch(err){
       alert(`無法啟用麥克風：${err.message}\n\n可先用「不開麥克風試玩」。`);
       startBtn.disabled=false; startBtn.textContent="啟用麥克風並開始"; return;
     }
@@ -3896,6 +3975,7 @@ resultBackBtn.addEventListener("click",()=>{
   resultOverlay.hidden=true;
   stopAndReturn();
 });
+resultRetryBtn.addEventListener("click",()=>startGame(!state.demoMode));
 
 function stopAndReturn(){
   resultOverlay.hidden=true;
@@ -4772,6 +4852,7 @@ function showResultReport(){
   const report=buildResultReport();
   renderResultReport(report);
   messageCard.classList.remove("show");
+  resultRetryBtn.hidden=!state.song.segmentRange;
   resultOverlay.hidden=false;
 }
 
