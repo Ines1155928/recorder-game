@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.30｜曲目分頁練習版</title>
+<title>直笛音高挑戰 V5.31｜樂譜排版與英式指法版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2197,7 +2197,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.30</h1>
+        <h1>🎵 直笛音高挑戰 V5.31</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3711,57 +3711,41 @@ function musicXmlPitchToGameNote(step,octave,alter=0){
   ) || null;
 }
 
-function compactFingering(pattern){
-  const held=[],partial=[];
+function fullFingering(pattern){
+  const held=[];
   for(let i=0;i<6;i++){
     if(pattern[i]==="1") held.push(i);
-    else if(pattern[i]==="h") partial.push(`${i}半`);
+    else if(pattern[i]==="h") held.push(`${i}半`);
   }
   for(let i=6;i<=7;i++){
     const large=pattern[2*i-6],small=pattern[2*i-5];
     if(large==="1"&&small==="1") held.push(i);
     else{
-      if(large!=="0") partial.push(`${i}大${large==="h"?"半":""}`);
-      if(small!=="0") partial.push(`${i}小${small==="h"?"半":""}`);
+      if(large!=="0") held.push(`${i}大${large==="h"?"半":""}`);
+      if(small!=="0") held.push(`${i}小${small==="h"?"半":""}`);
     }
   }
-  const groups=[];
-  for(let i=0;i<held.length;){
-    let end=i;
-    while(end+1<held.length && held[end+1]===held[end]+1) end++;
-    groups.push(end-i>=2?`${held[i]}–${held[end]}`:held.slice(i,end+1).join(","));
-    i=end+1;
-  }
-  return [...groups,...partial].join(",")||"全開";
+  return held.join("")||"全開";
 }
 
 function scoreForPreview(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   const notes=[...xml.querySelectorAll("part note")];
   const names={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
-  const originalWordFingerings=[...xml.querySelectorAll('direction[placement="below"]')].some(direction=>{
+  for(const direction of xml.querySelectorAll('direction[placement="below"]')){
     const words=[...direction.querySelectorAll(":scope > direction-type > words")];
-    return words.length && words.every(word=>
-      /^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,""))
-    );
+    if(words.length && words.every(word=>/^[0-7,\s]+$/.test(word.textContent.replace(/\u2060/g,""))) &&
+      !direction.querySelector("sound, dynamics, wedge, pedal")) direction.remove();
+  }
+  for(const fingering of xml.querySelectorAll("fingering")) fingering.remove();
+  const graceFingerings=notes.filter(note=>note.getAttribute("print-object")!=="no" && note.querySelector(":scope > grace")).map(note=>{
+    const pitch=note.querySelector(":scope > pitch");
+    const gameNote=musicXmlPitchToGameNote(pitch?.querySelector("step")?.textContent,
+      Number(pitch?.querySelector("octave")?.textContent),Number(pitch?.querySelector("alter")?.textContent||0));
+    const patterns=FINGERINGS[gameNote?.midi];
+    const english=Array.isArray(patterns)?patterns[0]:patterns;
+    return english?[fullFingering(english)]:null;
   });
-  const hasScoreFingerings=!!xml.querySelector("fingering") || originalWordFingerings;
-  const graceFingerings=originalWordFingerings
-    ? notes.filter(note=>note.getAttribute("print-object")!=="no" && note.querySelector(":scope > grace")).map(note=>{
-      const pitch=note.querySelector(":scope > pitch");
-      const gameNote=musicXmlPitchToGameNote(pitch?.querySelector("step")?.textContent,
-        Number(pitch?.querySelector("octave")?.textContent),Number(pitch?.querySelector("alter")?.textContent||0));
-      const pattern=FINGERINGS[gameNote?.midi];
-      if(!pattern||Array.isArray(pattern)||note.querySelector("fingering")) return null;
-      const digits=[...pattern.slice(0,6)].flatMap((hole,index)=>hole==="1"?[String(index)]:[]);
-      for(const hole of [6,7]) if(pattern.slice(hole*2-6,hole*2-4)==="11") digits.push(String(hole));
-      const preceding=note.previousElementSibling;
-      const marked=preceding?.matches('direction[placement="below"]')
-        ? [...preceding.querySelectorAll("words")].map(word=>word.textContent.replace(/\u2060/g,"").trim()).join("")
-        : "";
-      return marked===digits.join("")?null:digits;
-    })
-    : [];
   const labels=[];
   for(const note of notes){
     if(note.getAttribute("print-object")==="no") continue;
@@ -3774,9 +3758,11 @@ function scoreForPreview(xmlText){
     const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
     labels.push(`${alter===1?"♯":alter===-1?"♭":""}${marked}`);
     const gameNote=musicXmlPitchToGameNote(step,octave,alter);
-    if(!gameNote||hasScoreFingerings) continue;
+    if(!gameNote) continue;
     const patterns=FINGERINGS[gameNote.midi];
-    const [english,german]=Array.isArray(patterns)?patterns:[patterns,patterns];
+    const english=Array.isArray(patterns)?patterns[0]:patterns;
+    if(!english) continue;
+    if(note.querySelector(":scope > grace")) continue;
     let notations=note.querySelector(":scope > notations");
     if(!notations){
       notations=xml.createElement("notations");
@@ -3784,9 +3770,7 @@ function scoreForPreview(xmlText){
     }
     let technical=notations.querySelector(":scope > technical");
     if(!technical){technical=xml.createElement("technical");notations.appendChild(technical);}
-    const values=english===german
-      ? [compactFingering(english)]
-      : [`英 ${compactFingering(english)}`,`德 ${compactFingering(german)}`];
+    const values=[fullFingering(english)];
     for(const value of values){
       const fingering=xml.createElement("fingering");
       fingering.setAttribute("placement","below");
@@ -3794,7 +3778,7 @@ function scoreForPreview(xmlText){
       technical.appendChild(fingering);
     }
   }
-  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:!hasScoreFingerings,originalWordFingerings,graceFingerings};
+  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:true,originalWordFingerings:false,graceFingerings};
 }
 
 function alignScoreFingerings(mount){
@@ -3907,6 +3891,7 @@ async function renderScore(container,xmlText){
     mount.textContent="";
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
+      newSystemFromXML:true,newPageFromXML:true,newSystemFromNewPageInXML:true,
       drawFingerings:true,fingeringPosition:"below"
     });
     const score=scoreForPreview(xmlText);
