@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.32｜直式指法版</title>
+<title>直笛音高挑戰 V5.33｜唱名與指法修正版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2197,7 +2197,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.32</h1>
+        <h1>🎵 直笛音高挑戰 V5.33</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3738,47 +3738,23 @@ function scoreForPreview(xmlText){
       !direction.querySelector("sound, dynamics, wedge, pedal")) direction.remove();
   }
   for(const fingering of xml.querySelectorAll("fingering")) fingering.remove();
-  const graceFingerings=notes.filter(note=>note.getAttribute("print-object")!=="no" && note.querySelector(":scope > grace")).map(note=>{
-    const pitch=note.querySelector(":scope > pitch");
-    const gameNote=musicXmlPitchToGameNote(pitch?.querySelector("step")?.textContent,
-      Number(pitch?.querySelector("octave")?.textContent),Number(pitch?.querySelector("alter")?.textContent||0));
-    const patterns=FINGERINGS[gameNote?.midi];
-    const english=Array.isArray(patterns)?patterns[0]:patterns;
-    return english?[fullFingering(english)]:null;
-  });
-  const labels=[];
+  const labels=[],fingerings=[];
   for(const note of notes){
     if(note.getAttribute("print-object")==="no") continue;
     const step=note.querySelector(":scope > pitch > step")?.textContent;
     const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
-    if(!names[step]||!octaveText){labels.push(null);continue;}
+    if(!names[step]||!octaveText) continue;
     const octave=Number(octaveText);
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
     const name=names[step];
     const marked=octave>=6?`${name[0]}\u0307${name.slice(1)}`:name;
     labels.push(`${alter===1?"♯":alter===-1?"♭":""}${marked}`);
     const gameNote=musicXmlPitchToGameNote(step,octave,alter);
-    if(!gameNote) continue;
-    const patterns=FINGERINGS[gameNote.midi];
+    const patterns=FINGERINGS[gameNote?.midi];
     const english=Array.isArray(patterns)?patterns[0]:patterns;
-    if(!english) continue;
-    if(note.querySelector(":scope > grace")) continue;
-    let notations=note.querySelector(":scope > notations");
-    if(!notations){
-      notations=xml.createElement("notations");
-      note.insertBefore(notations,note.querySelector(":scope > lyric, :scope > play"));
-    }
-    let technical=notations.querySelector(":scope > technical");
-    if(!technical){technical=xml.createElement("technical");notations.appendChild(technical);}
-    const values=[fullFingering(english)];
-    for(const value of values){
-      const fingering=xml.createElement("fingering");
-      fingering.setAttribute("placement","below");
-      fingering.textContent=value;
-      technical.appendChild(fingering);
-    }
+    fingerings.push(english?fullFingering(english):null);
   }
-  return {xml:new XMLSerializer().serializeToString(xml),labels,autoFingerings:true,originalWordFingerings:false,graceFingerings};
+  return {xml:new XMLSerializer().serializeToString(xml),labels,fingerings};
 }
 
 function alignScoreFingerings(mount){
@@ -3867,16 +3843,55 @@ function placeScoreSolfege(mount,labels){
     if(!staff) return;
     const view=svg.viewBox.baseVal;
     const x=(headBox.left+headBox.width/2-svgBox.left)*view.width/svgBox.width+view.x;
-    const y=(Math.min(staff.top-8,headBox.top-9)-svgBox.top)*view.height/svgBox.height+view.y;
+    const line=head.closest(".osmd-staffline");
+    const notation=[...line.querySelectorAll(".vf-stavenote, .vf-beam, .vf-stem, .vf-flag, .vf-modifiers")];
+    const top=Math.min(staff.top,...notation.map(element=>element.getBoundingClientRect().top));
+    const y=(top-9-svgBox.top)*view.height/svgBox.height+view.y;
+    const neighbors=heads.filter(other=>other!==head && other.closest(".osmd-staffline")===line)
+      .map(other=>Math.abs(other.getBoundingClientRect().left-headBox.left)).filter(distance=>distance>2);
+    const spacing=neighbors.length?Math.min(...neighbors):40;
+    const fontSize=Math.min(19,Math.max(10,(spacing-5)*view.width/svgBox.width/(labels[index]?.length||1)*1.65));
     const text=document.createElementNS("http://www.w3.org/2000/svg","text");
     text.setAttribute("class","score-solfege");
     text.setAttribute("x",String(x));
     text.setAttribute("y",String(y));
     text.setAttribute("text-anchor","middle");
-    text.setAttribute("font-size","13");
-    text.setAttribute("font-weight","600");
+    text.setAttribute("font-size",String(fontSize));
+    text.setAttribute("font-weight","700");
     text.setAttribute("fill","#d96d13");
     if(labels[index]){text.textContent=labels[index];svg.appendChild(text);}
+  });
+}
+
+function placeScoreFingerings(mount,fingerings){
+  const heads=[...mount.querySelectorAll(".vf-measure")].flatMap(measure=>
+    [...measure.querySelectorAll(".vf-notehead")]
+      .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
+  );
+  if(heads.length!==fingerings.length) return;
+  heads.forEach((head,index)=>{
+    const value=fingerings[index], line=head.closest(".osmd-staffline");
+    if(!value||!line) return;
+    const svg=head.ownerSVGElement, svgBox=svg.getBoundingClientRect(), box=head.getBoundingClientRect();
+    const stave=line.querySelector(".vf-stave");
+    if(!stave||!svgBox.width||!svgBox.height) return;
+    const view=svg.viewBox.baseVal;
+    const bottom=Math.max(stave.getBoundingClientRect().bottom,
+      ...[...line.querySelectorAll(".vf-stavenote, .vf-beam, .vf-modifiers")].map(el=>el.getBoundingClientRect().bottom));
+    const x=(box.left+box.width/2-svgBox.left)*view.width/svgBox.width+view.x;
+    const y=(bottom-svgBox.top)*view.height/svgBox.height+view.y+22;
+    const rows=value.match(/[0-7](?:大半|小半|大|小|半)?|全開/g)||[];
+    rows.forEach((digit,i)=>{
+      const text=document.createElementNS("http://www.w3.org/2000/svg","text");
+      text.setAttribute("class","score-fingering-row");
+      text.setAttribute("x",String(x));
+      text.setAttribute("y",String(y+i*18));
+      text.setAttribute("text-anchor","middle");
+      text.setAttribute("font-size","17");
+      text.setAttribute("fill","#a83b28");
+      text.textContent=digit;
+      svg.appendChild(text);
+    });
   });
 }
 
@@ -3900,7 +3915,7 @@ async function renderScore(container,xmlText){
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
       newSystemFromXML:true,newPageFromXML:true,newSystemFromNewPageInXML:true,
-      drawFingerings:true,fingeringPosition:"below"
+      drawFingerings:false
     });
     osmd.EngravingRules.MinimumDistanceBetweenSystems=24;
     const score=scoreForPreview(xmlText);
@@ -3908,9 +3923,7 @@ async function renderScore(container,xmlText){
     if(!mount.isConnected) return;
     const draw=()=>{
       osmd.render();
-      if(score.autoFingerings) alignScoreFingerings(mount);
-      if(score.originalWordFingerings) alignScoreWordFingerings(mount);
-      placeScoreGraceFingerings(mount,score.graceFingerings);
+      placeScoreFingerings(mount,score.fingerings);
       placeScoreSolfege(mount,score.labels);
     };
     draw();
