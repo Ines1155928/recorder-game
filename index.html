@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.42｜可拖曳節拍器版</title>
+<title>直笛音高挑戰 V5.43｜導唱音高調整版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2223,7 +2223,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.42</h1>
+        <h1>🎵 直笛音高挑戰 V5.43</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2421,7 +2421,20 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
             </div>
             <div class="option-help">音頭提示會在每個音開始時播放短音；全程導唱會完整播放旋律。使用麥克風計分時，建議戴耳機避免喇叭聲被誤判。</div>
             <div class="option-row">
-              <label for="guideVolume">低八度導唱音量</label>
+              <label for="guideOctave">導唱音域</label>
+              <select id="guideOctave" class="guide-mode-select">
+                <option value="-1" selected>低八度</option>
+                <option value="0">與直笛同八度</option>
+              </select>
+            </div>
+            <div class="option-row">
+              <label for="guideTuning">導唱音高微調</label>
+              <input id="guideTuning" type="range" min="-100" max="100" step="5" value="-20">
+              <span id="guideTuningValue">-20¢</span>
+            </div>
+            <div class="option-help">導唱偏高時請調低數值，偏低時請調高。100¢ 等於半音。</div>
+            <div class="option-row">
+              <label for="guideVolume">導唱音量</label>
               <input id="guideVolume" type="range" min="0" max="100" value="75">
               <span id="guideVolumeValue">75%</span>
             </div>
@@ -2720,6 +2733,8 @@ const state = {
   speedControlsReady:false,
   guideMode:"full",
   guideVolume:.75,
+  guideOctave:-1,
+  guideTuning:-20,
   visualMode:"falling",
   guideEventId:null,
   guideVoice:null,
@@ -2809,6 +2824,8 @@ addEventListener("resize",()=>{
   gameInstruments.style.top=Math.max(0,Math.min(area.clientHeight-gameInstruments.offsetHeight,parseFloat(gameInstruments.style.top)))+"px";
 });
 const guideVolumeValue=$("guideVolumeValue");
+const guideOctave=$("guideOctave");
+const guideTuning=$("guideTuning"), guideTuningValue=$("guideTuningValue");
 let visualBeatCount=0;
 let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
 
@@ -4359,6 +4376,15 @@ guideVolume.addEventListener("input",()=>{
   guideVolumeValue.textContent=guideVolume.value+"%";
   if(state.guideVoice) state.guideVoice.gain.gain.setTargetAtTime(Math.max(.0001,state.guideVolume),state.guideVoice.ac.currentTime,.02);
 });
+guideOctave.addEventListener("change",()=>{
+  state.guideOctave=Number(guideOctave.value);
+  resetGuidePlayback();
+});
+guideTuning.addEventListener("input",()=>{
+  state.guideTuning=Number(guideTuning.value);
+  guideTuningValue.textContent=(state.guideTuning>0?"+":"")+state.guideTuning+"¢";
+  resetGuidePlayback();
+});
 gameGuideControls.addEventListener("click",event=>{
   const button=event.target.closest("button[data-guide-mode]");
   if(button) syncGuideMode(button.dataset.guideMode,true);
@@ -5263,9 +5289,9 @@ function playGuideTone(noteId,sustain=false){
   const envelope=ac.createGain();
   const now=ac.currentTime;
   const peak=.48;
-  const frequency=note.freq/2;
+  const frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
 
-  // 低八度基音延續長音，木槌泛音在音頭後快速衰減。
+  // 基音延續長音，木槌泛音在音頭後快速衰減。
   mainOsc.type="sine";
   mainOsc.frequency.setValueAtTime(frequency,now);
   brightOsc.type="sine";
