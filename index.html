@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.58｜日系手繪版</title>
+<title>直笛音高挑戰 V5.59｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2398,6 +2398,13 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 .follow-score{background:#fff5e6}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#ad496a!important}
 .score-beat-ring{stroke:#b95575;stroke-width:3}
+/* 成績卡片使用淺色底與深色文字。 */
+.result-grade-card.perfect,.result-mini-grade.perfect{background:#d9eee5;color:#205448}
+.result-grade-card.good,.result-mini-grade.good{background:#dceaf2;color:#234c65}
+.result-grade-card.ok,.result-mini-grade.ok{background:#f4e8bf;color:#634815}
+.result-grade-card.miss,.result-mini-grade.miss{background:#f1dbe3;color:#713449}
+.result-grade-card .result-grade-name,.result-grade-card .result-grade-percent,
+.result-grade-card .result-grade-count{color:inherit}
 </style>
 <style>
 /* 日系手繪主題 */
@@ -2466,6 +2473,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
 .follow-score{background:#fff5e6}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#ad496a!important}
 .score-beat-ring{stroke:#b95575;stroke-width:3}
+/* 成績卡片使用淺色底與深色文字。 */
+.result-grade-card.perfect,.result-mini-grade.perfect{background:#d9eee5;color:#205448}
+.result-grade-card.good,.result-mini-grade.good{background:#dceaf2;color:#234c65}
+.result-grade-card.ok,.result-mini-grade.ok{background:#f4e8bf;color:#634815}
+.result-grade-card.miss,.result-mini-grade.miss{background:#f1dbe3;color:#713449}
+.result-grade-card .result-grade-name,.result-grade-card .result-grade-percent,
+.result-grade-card .result-grade-count{color:inherit}
 </style>
 </head>
 <body class="setup-mode">
@@ -6125,6 +6139,21 @@ function drawFallingGame(currentTick){
 
 
 
+  ctx.strokeStyle="#805b70";
+  ctx.lineWidth=3;
+  ctx.shadowColor="#f8d4b2";
+  ctx.shadowBlur=12;
+  ctx.beginPath();
+  ctx.moveTo(0,receiverY);
+  ctx.lineTo(w,receiverY);
+  ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#694e62";
+  ctx.font='900 12px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
+  ctx.textAlign="left";
+  ctx.textBaseline="bottom";
+  ctx.fillText("判定線",12,receiverY-8);
+
   selected.forEach((note,index)=>{
     const topPoint=getFallingTrackPoint(index,selected.length,w,receiverY,-90);
     const bottomPoint=getFallingTrackPoint(index,selected.length,w,receiverY,receiverY);
@@ -6310,20 +6339,6 @@ function drawFallingGame(currentTick){
     ctx.restore();
   });
 
-  ctx.strokeStyle="#805b70";
-  ctx.lineWidth=3;
-  ctx.shadowColor="#f8d4b2";
-  ctx.shadowBlur=12;
-  ctx.beginPath();
-  ctx.moveTo(0,receiverY);
-  ctx.lineTo(w,receiverY);
-  ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.fillStyle="#694e62";
-  ctx.font='900 12px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
-  ctx.textAlign="left";
-  ctx.textBaseline="bottom";
-  ctx.fillText("判定線",12,receiverY-8);
 
   const laneWidth=Math.min(76,(w-Math.min(140,w*.12))/Math.max(1,selected.length-1)-4);
   const fingerTop=receiverY+targetR+5;
