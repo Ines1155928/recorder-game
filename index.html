@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.40｜浮動節拍器版</title>
+<title>直笛音高挑戰 V5.41｜延音標示修正版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2221,7 +2221,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.40</h1>
+        <h1>🎵 直笛音高挑戰 V5.41</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3807,12 +3807,18 @@ function scoreNoteKey(note){
   return scoreNoteKeys.get(note);
 }
 
+function isTiedContinuation(note){
+  const source=note.sourceNote;
+  const ties=source?.NoteTies || (source?.NoteTie ? [source.NoteTie] : []);
+  return ties.some(tie=>tie.Notes?.includes(source) && tie.StartNote!==source);
+}
+
 function placeScoreSolfege(osmd){
   const notes=[...scoreGraphicalNotes(osmd)].filter(n=>n.sourceNote?.Pitch && n.isVisible());
   const heads=notes.map(n=>n.getNoteheadSVGs?.()[0] || n.getSVGGElement?.()?.querySelector(".vf-notehead"));
   const names={0:"Do",2:"Re",4:"Mi",5:"Fa",7:"Sol",9:"La",11:"Si"};
   heads.forEach((head,index)=>{
-    if(!head) return;
+    if(!head || isTiedContinuation(notes[index])) return;
     const pitch=notes[index].sourceNote.Pitch;
     const name=names[pitch.FundamentalNote];
     if(!name) return;
@@ -3856,7 +3862,7 @@ function placeScoreFingerings(mount,osmd){
   const requiredHeights=new Map();
   for(const note of graphicalNotes){
     const pitch=note.sourceNote?.Pitch;
-    if(!pitch || !note.isVisible()) continue;
+    if(!pitch || !note.isVisible() || isTiedContinuation(note)) continue;
     const midi=Math.round(69+12*Math.log2(pitch.Frequency/440));
     const patterns=FINGERINGS[midi];
     const english=Array.isArray(patterns)?patterns[0]:patterns;
