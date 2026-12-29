@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.55｜曲目清單大字版</title>
+<title>直笛音高挑戰 V5.56｜分段練習大字版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2380,6 +2380,20 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 #setupScreen[data-library-step="list"] .library-control{font-size:clamp(18px,1.9vw,23px);min-height:52px}
 #setupScreen[data-library-step="list"] .library-status,
 #setupScreen[data-library-step="list"] .google-library-hint{font-size:17px;line-height:1.5}
+#setupScreen[data-library-step="settings"] .segment-controls{
+  padding:18px 20px;gap:14px;border:2px solid #65b8e1;border-radius:18px;
+  background:linear-gradient(135deg,#305775,#294765);
+}
+#setupScreen[data-library-step="settings"] .segment-controls .check-row{
+  min-height:60px;font-size:clamp(26px,3vw,36px);font-weight:900;color:#f4faff;cursor:pointer;
+}
+#segmentToggle{width:32px;height:32px;flex:none;accent-color:#55d8ff}
+#setupScreen[data-library-step="settings"] #segmentPickBtn{
+  min-height:56px;font-size:24px;padding:10px 20px;justify-self:start;
+}
+#setupScreen[data-library-step="settings"] .segment-status,
+#setupScreen[data-library-step="settings"] .segment-range{font-size:clamp(18px,2.2vw,26px);font-weight:800;color:var(--text)}
+#setupScreen[data-library-step="settings"] .segment-range select{font-size:22px;min-height:48px}
 </style>
 </head>
 <body class="setup-mode">
@@ -2391,7 +2405,7 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.55</h1>
+        <h1>🎵 直笛音高挑戰 V5.56</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
