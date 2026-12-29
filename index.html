@@ -3773,6 +3773,13 @@ function scoreGraphicalNotes(osmd){
   return notes;
 }
 
+const scoreNoteKeys=new WeakMap();
+let scoreNoteKeyCounter=0;
+function scoreNoteKey(note){
+  if(!scoreNoteKeys.has(note)) scoreNoteKeys.set(note,String(++scoreNoteKeyCounter));
+  return scoreNoteKeys.get(note);
+}
+
 function placeScoreSolfege(osmd){
   const notes=[...scoreGraphicalNotes(osmd)].filter(n=>n.sourceNote?.Pitch && n.isVisible());
   const heads=notes.map(n=>n.getNoteheadSVGs?.()[0] || n.getSVGGElement?.()?.querySelector(".vf-notehead"));
@@ -3805,6 +3812,7 @@ function placeScoreSolfege(osmd){
     const fontSize=Math.min(19,Math.max(10,(spacing-5)*view.width/svgBox.width/label.length*1.65));
     const text=document.createElementNS("http://www.w3.org/2000/svg","text");
     text.setAttribute("class","score-solfege");
+    text.setAttribute("data-score-note",scoreNoteKey(notes[index]));
     text.setAttribute("x",String(x));
     text.setAttribute("y",String(y));
     text.setAttribute("text-anchor","middle");
@@ -3841,6 +3849,7 @@ function placeScoreFingerings(mount,osmd){
     rows.forEach((digit,i)=>{
       const text=document.createElementNS("http://www.w3.org/2000/svg","text");
       text.setAttribute("class","score-fingering-row");
+      text.setAttribute("data-score-note",scoreNoteKey(note));
       text.setAttribute("x",String(x));
       text.setAttribute("y",String(y+i*18));
       text.setAttribute("text-anchor","middle");
@@ -3935,11 +3944,7 @@ function ensureFollowScore(){
         !best || Math.abs(ev.startTick-tick)<Math.abs(best.startTick-tick) ? ev : best,null);
       if(!event || (Math.abs(event.startTick-tick)>TPQN*.5 &&
         !(event.tied && tick>=event.startTick && tick<event.startTick+event.durationTick))) continue;
-      const svg=head.ownerSVGElement;
-      const box=head.getBoundingClientRect(), svgBox=svg.getBoundingClientRect(), view=svg.viewBox.baseVal;
-      const x=(box.left+box.width/2-svgBox.left)*view.width/svgBox.width+view.x;
-      const labels=[...svg.querySelectorAll(".score-solfege,.score-fingering-row")]
-        .filter(el=>Math.abs(Number(el.getAttribute("x"))-x)<0.5);
+      const labels=[...head.ownerSVGElement.querySelectorAll(`[data-score-note="${scoreNoteKey(note)}"]`)];
       followNotes.push({event,head,labels});
     }
   });
