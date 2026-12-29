@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.49｜長音恆亮版</title>
+<title>直笛音高挑戰 V5.50｜麥克風防干擾版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.49</h1>
+        <h1>🎵 直笛音高挑戰 V5.50</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2418,7 +2418,8 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
                 <option value="full" selected>全程導唱</option>
               </select>
             </div>
-            <div class="option-help">音頭提示會在每個音開始時播放短音；全程導唱會完整播放旋律。使用麥克風計分時，建議戴耳機避免喇叭聲被誤判。</div>
+            <div class="option-help">開啟麥克風計分時，預設靜音導唱與節拍提示，避免平板喇叭被收進麥克風。視覺節拍燈仍會亮起。</div>
+            <label class="check-row"><input id="headphoneAudio" type="checkbox"> 我已使用耳機，計分時仍播放導唱與節拍音</label>
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
               <select id="guideOctave" class="guide-mode-select">
@@ -2772,6 +2773,7 @@ const guideModeSelect=$("guideModeSelect"), gameGuideControls=$("gameGuideContro
 const visualModeSelect=$("visualModeSelect"), gameVisualControls=$("gameVisualControls");
 const previewRange=$("previewRange"), previewValue=$("previewValue");
 const toleranceRange=$("toleranceRange"), toleranceValue=$("toleranceValue"), metronomeToggle=$("metronomeToggle");
+const headphoneAudio=$("headphoneAudio");
 const startBtn=$("startBtn"), demoBtn=$("demoBtn"), pauseBtn=$("pauseBtn"), backBtn=$("backBtn");
 const hudTitle=$("hudTitle"), hudSub=$("hudSub"), hudBpm=$("hudBpm"), progressText=$("progressText"), scoreText=$("scoreText");
 const liveFeedback=$("liveFeedback"), liveGrade=$("liveGrade");
@@ -4434,7 +4436,7 @@ async function initMic(){
   const audio={};
 
   // 使用 ideal，避免某些 Safari 因不支援特定限制而直接拒絕麥克風。
-  if(supported.echoCancellation) audio.echoCancellation={ideal:false};
+  if(supported.echoCancellation) audio.echoCancellation={ideal:true};
   if(supported.noiseSuppression) audio.noiseSuppression={ideal:false};
 
   // iPad 麥克風輸入通常較小，保留自動增益可提高穩定度。
@@ -5231,7 +5233,7 @@ function updateVisualBeats(tick){
   [...visualBeatLights.children].forEach((light,i)=>light.classList.toggle("lit",pulse && i===index));
 }
 function playClick(accent=false){
-  if(!metronomeToggle.checked) return;
+  if(!metronomeToggle.checked || (state.running && !state.demoMode && !headphoneAudio.checked)) return;
   const ac = state.audioContext || window.__clickAudioContext ||
     (window.__clickAudioContext = new (AudioContext || webkitAudioContext)());
   if(ac.state === "suspended") ac.resume().catch(() => {});
@@ -5334,7 +5336,7 @@ function playGuideTone(noteId,sustain=false){
 }
 
 function updateGuide(currentTick){
-  if(state.guideMode==="off" || currentTick<0 || !state.song){
+  if(state.guideMode==="off" || (!state.demoMode && !headphoneAudio.checked) || currentTick<0 || !state.song){
     if(state.guideEventId!==null || state.guideVoice) resetGuidePlayback();
     return;
   }
