@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.33｜唱名與指法修正版</title>
+<title>直笛音高挑戰 V5.34｜英式指法核對版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2197,7 +2197,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.33</h1>
+        <h1>🎵 直笛音高挑戰 V5.34</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -3743,7 +3743,7 @@ function scoreForPreview(xmlText){
     if(note.getAttribute("print-object")==="no") continue;
     const step=note.querySelector(":scope > pitch > step")?.textContent;
     const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
-    if(!names[step]||!octaveText){labels.push(null);fingerings.push(null);continue;}
+    if(!names[step]||!octaveText) continue;
     const octave=Number(octaveText);
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
     const name=names[step];
