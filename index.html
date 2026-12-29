@@ -3796,6 +3796,7 @@ function placeScoreSolfege(mount,labels){
 
 function placeScoreFingerings(mount,osmd){
   const graphicalNotes=new Set();
+  const requiredHeights=new Map();
   for(const measure of osmd.GraphicSheet.MeasureList.flat()){
     for(const entry of measure?.staffEntries||[]){
       for(const voice of entry.graphicalVoiceEntries||[]){
@@ -3821,6 +3822,7 @@ function placeScoreFingerings(mount,osmd){
     const x=(box.left+box.width/2-svgBox.left)*view.width/svgBox.width+view.x;
     const y=(bottom-svgBox.top)*view.height/svgBox.height+view.y+22;
     const rows=fullFingering(english).match(/[0-7](?:大半|小半|大|小|半)?|全開/g)||[];
+    requiredHeights.set(svg,Math.max(requiredHeights.get(svg)||0,y+(rows.length-1)*18+8));
     rows.forEach((digit,i)=>{
       const text=document.createElementNS("http://www.w3.org/2000/svg","text");
       text.setAttribute("class","score-fingering-row");
@@ -3832,6 +3834,13 @@ function placeScoreFingerings(mount,osmd){
       text.textContent=digit;
       svg.appendChild(text);
     });
+  }
+  for(const [svg,bottom] of requiredHeights){
+    const view=svg.viewBox.baseVal;
+    const height=Math.max(view.height,bottom-view.y);
+    if(height===view.height) continue;
+    svg.setAttribute("viewBox",`${view.x} ${view.y} ${view.width} ${height}`);
+    svg.setAttribute("height",String(height));
   }
 }
 
