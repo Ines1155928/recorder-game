@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.53｜深藍舞台預覽</title>
+<title>直笛音高挑戰 V5.54｜導唱音量調整</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2336,6 +2336,8 @@ html.setup-mode body .setup-actions{
 .bottom-bar .meter-box,.bottom-bar .detected-box,.bottom-bar .tip-box,
 .hud .live-feedback{background:#173451;color:var(--text);border:1px solid #365b76;box-shadow:none}
 .bottom-bar .meter-box *, .bottom-bar .detected-box *, .bottom-bar .tip-box *{color:var(--muted)}
+.bottom-bar [hidden]{display:none !important}
+.bottom-bar:has(#statusText[hidden]){grid-template-columns:1fr 1fr}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 /* 柔和藍紫舞台光暈與清晰標題 */
 :root{--bg1:#152d50;--bg2:#28496f;--panel:#203b5d;--panel2:#294968;--muted:#c3d7e8}
@@ -2362,6 +2364,9 @@ html.setup-mode body .setup-actions{background:#294765 !important}
   font-weight:800;letter-spacing:0;line-height:1.2;color:#f5faff;
   text-shadow:none !important;filter:none !important;
 }
+.game-guide-volume{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:14px;font-weight:800}
+.game-guide-volume input{width:clamp(65px,8vw,120px);accent-color:#55d8ff;touch-action:pan-y}
+.game-guide-volume span{min-width:38px;text-align:right;color:#eaf7ff}
 </style>
 </head>
 <body class="setup-mode">
@@ -2373,7 +2378,7 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.53</h1>
+        <h1>🎵 直笛音高挑戰 V5.54</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2591,8 +2596,8 @@ html.setup-mode body .setup-actions{background:#294765 !important}
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
               <select id="guideOctave" class="guide-mode-select">
-                <option value="-1" selected>低八度</option>
-                <option value="0">與直笛同八度</option>
+                <option value="-1">低八度</option>
+                <option value="0" selected>與直笛同八度</option>
               </select>
             </div>
             <div class="option-row">
@@ -2603,8 +2608,8 @@ html.setup-mode body .setup-actions{background:#294765 !important}
             <div class="option-help">導唱偏高時請調低數值，偏低時請調高。100¢ 等於半音。</div>
             <div class="option-row">
               <label for="guideVolume">導唱音量</label>
-              <input id="guideVolume" type="range" min="0" max="100" value="75">
-              <span id="guideVolumeValue">75%</span>
+              <input id="guideVolume" type="range" min="0" max="100" value="90">
+              <span id="guideVolumeValue">90%</span>
             </div>
             <div class="option-row guide-option-row" hidden>
               <label for="visualModeSelect">遊戲呈現</label>
@@ -2652,6 +2657,11 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       <button type="button" data-guide-mode="off" aria-pressed="false">關閉</button>
       <button type="button" data-guide-mode="onset" aria-pressed="false">音頭</button>
       <button type="button" data-guide-mode="full" aria-pressed="true">全程導唱</button>
+    </div>
+    <div class="stat game-guide-volume" role="group" aria-label="導唱音量">
+      <label for="gameGuideVolume">導唱音量</label>
+      <input id="gameGuideVolume" type="range" min="0" max="100" value="90">
+      <span id="gameGuideVolumeValue">90%</span>
     </div>
     <div class="stat"><span class="stat-label">進度</span><span id="progressText" class="stat-value">0%</span></div>
     <div class="stat"><span class="stat-label">分數</span><span id="scoreText" class="stat-value">0</span></div>
@@ -2909,8 +2919,8 @@ const state = {
   shuffleEachStart:true,
   speedControlsReady:false,
   guideMode:"full",
-  guideVolume:.75,
-  guideOctave:-1,
+  guideVolume:.90,
+  guideOctave:0,
   guideTuning:-20,
   visualMode:"falling",
   guideEventId:null,
@@ -2974,6 +2984,7 @@ let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=
 let scoreLibraryPromise=null;
 const followScore=$("followScore"), followNotation=$("followNotation");
 const visualBeatLights=$("visualBeatLights"), guideVolume=$("guideVolume");
+const gameGuideVolume=$("gameGuideVolume"), gameGuideVolumeValue=$("gameGuideVolumeValue");
 const gameInstruments=$("gameInstruments"), instrumentHandle=$("instrumentHandle");
 let instrumentDrag=null;
 instrumentHandle.addEventListener("pointerdown",event=>{
@@ -4669,11 +4680,14 @@ document.querySelectorAll("[data-setup-visual]").forEach(button=>{
 });
 syncGuideMode(state.guideMode);
 syncVisualMode(state.visualMode);
-guideVolume.addEventListener("input",()=>{
-  state.guideVolume=Number(guideVolume.value)/100;
-  guideVolumeValue.textContent=guideVolume.value+"%";
+function syncGuideVolume(value){
+  state.guideVolume=Number(value)/100;
+  guideVolume.value=gameGuideVolume.value=String(value);
+  guideVolumeValue.textContent=gameGuideVolumeValue.textContent=value+"%";
   if(state.guideVoice) state.guideVoice.gain.gain.setTargetAtTime(Math.max(.0001,state.guideVolume),state.guideVoice.ac.currentTime,.02);
-});
+}
+guideVolume.addEventListener("input",()=>syncGuideVolume(guideVolume.value));
+gameGuideVolume.addEventListener("input",()=>syncGuideVolume(gameGuideVolume.value));
 guideOctave.addEventListener("change",()=>{
   state.guideOctave=Number(guideOctave.value);
   resetGuidePlayback();
@@ -4823,8 +4837,9 @@ async function startGame(useMic,retry=false){
 
   scoreText.textContent="0"; progressText.textContent="0%"; hudBpm.textContent=Math.round(state.practiceBpm);
   hudTitle.textContent=state.song.title; hudSub.textContent=`${state.song.timeSignature}｜${state.song.events.length} 個音符`;
+  statusText.hidden=state.demoMode;
   statusText.textContent=state.demoMode
-    ? demoHelpText()
+    ? ""
     : state.micIsIPad
       ? "iPad 麥克風靈敏模式已啟用，請依拍點吹奏"
       : "麥克風已啟用，請依拍點吹奏";
@@ -5249,11 +5264,17 @@ function updatePitch(){
 
 function suppressGuideFrequencies(buffer,sampleRate){
   const now=performance.now();
+  const tick=getCurrentTick(now);
+  const expected=(state.song?.events||[]).filter(ev=>
+    tick>=ev.startTick-TPQN*.30 && tick<ev.startTick+ev.durationTick
+  ).map(ev=>NOTE_BY_ID[ev.noteId]?.freq).filter(Boolean);
   state.guideReferences=state.guideReferences.filter(ref=>ref.until>now);
   const frequencies=state.guideReferences.map(ref=>ref.frequency);
   if(state.guideVoice) frequencies.push(state.guideVoice.frequency);
   for(const frequency of new Set(frequencies)){
     if(!frequency) continue;
+    // 同音導唱與直笛無法由單一麥克風可靠分離，避免直接扣除目標直笛音。
+    if(expected.some(target=>Math.abs(centsBetween(frequency,target))<100)) continue;
     const step=2*Math.PI*frequency/sampleRate;
     let ss=0,cc=0,sc=0,ys=0,yc=0;
     for(let i=0;i<buffer.length;i++){
@@ -5626,10 +5647,8 @@ function playGuideTone(noteId,sustain=false){
   const gain=ac.createGain();
   const envelope=ac.createGain();
   const now=ac.currentTime;
-  const peak=.25;
-  let frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
-  // 計分時將導唱基音保持在直笛偵測範圍以下。
-  if(!state.demoMode) while(frequency>=480) frequency/=2;
+  const peak=.40;
+  const frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
 
   // 維持平穩基音，減少每次換音的音量起伏。
   mainOsc.type="sine";
@@ -6805,12 +6824,6 @@ function demoNoteForKey(key){
   const selected=getSelectedNotes();
   return idx>=0 ? selected[idx] || null : null;
 }
-function demoHelpText(){
-  const selected=getSelectedNotes();
-  const pairs=selected.slice(0,DEMO_KEYS.length).map((n,i)=>`${DEMO_KEYS[i]}=${n.label}`);
-  return pairs.length ? `試玩按鍵：${pairs.join("、")}` : "試玩模式";
-}
-
 addEventListener("keydown",e=>{
   if(!state.running||!state.demoMode||e.repeat) return;
   const n=demoNoteForKey(e.key);
@@ -6826,7 +6839,6 @@ addEventListener("keydown",e=>{
     detectedNote.textContent=n.label;
     detectedNote.style.color=n.color;
     meterFill.style.width="75%";
-    statusText.textContent=`模擬吹奏：${n.label}`;
   }
 });
 addEventListener("keyup",e=>{
@@ -6838,7 +6850,6 @@ addEventListener("keyup",e=>{
     trackPitchOnset(null,performance.now());
     detectedNote.textContent="—";
     meterFill.style.width="0%";
-    statusText.textContent=demoHelpText();
   }
 });
 
