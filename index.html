@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.46｜導唱連貫版</title>
+<title>直笛音高挑戰 V5.47｜音高偵測修正版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.46</h1>
+        <h1>🎵 直笛音高挑戰 V5.47</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -4734,12 +4734,14 @@ function showJudgementFeedback(grade,noteId,earnedPoints,maxPoints,missReason=""
 function centsBetween(freq,target){return 1200*Math.log2(freq/target)}
 function closestSelectedNote(freq){
   if(!freq||!isFinite(freq)) return null;
-  let best=null,bestAbs=Infinity;
-  for(const note of getSelectedNotes()){
-    const cents=centsBetween(freq,note.freq), abs=Math.abs(cents);
-    if(abs<bestAbs){bestAbs=abs;best={note,cents}}
-  }
-  return best;
+  const midi=Math.round(69+12*Math.log2(freq/440));
+  const candidates=NOTES.filter(note=>note.midi===midi);
+  const note=candidates.find(n=>state.selected.has(n.id)) || candidates[0] || {
+    id:`midi-${midi}`,
+    label:["do","升do","re","升re","mi","fa","升fa","sol","升sol","la","降si","si"][((midi%12)+12)%12],
+    freq:midiToFreq(midi),midi,color:"#d4e2eb"
+  };
+  return {note,cents:centsBetween(freq,note.freq)};
 }
 
 function autoCorrelate(buffer,sampleRate){
@@ -4772,6 +4774,7 @@ function autoCorrelate(buffer,sampleRate){
 
   let bestLag=-1;
   let bestCorr=0;
+  const correlations=[];
 
   for(let lag=minLag;lag<=maxLag;lag++){
     let corr=0,n1=0,n2=0;
@@ -4783,6 +4786,7 @@ function autoCorrelate(buffer,sampleRate){
       n2+=b*b;
     }
     corr/=Math.sqrt(n1*n2)||1;
+    correlations[lag]=corr;
     if(corr>bestCorr){
       bestCorr=corr;
       bestLag=lag;
@@ -4793,6 +4797,15 @@ function autoCorrelate(buffer,sampleRate){
   const correlationGate=state.micIsIPad?0.50:0.60;
   if(bestCorr<correlationGate||bestLag<=0) return -1;
 
+  // 優先採用接近最高相關值的第一個峰，避免把週期倍數誤認為低音。
+  for(let lag=minLag+1;lag<maxLag;lag++){
+    if(correlations[lag]>=bestCorr*.92 &&
+       correlations[lag]>=correlations[lag-1] && correlations[lag]>correlations[lag+1]){
+      bestLag=lag;
+      bestCorr=correlations[lag];
+      break;
+    }
+  }
   // 使用鄰近相關值做小幅插值，減少音高跳動。
   const correlationAt=lag=>{
     if(lag<minLag||lag>maxLag) return bestCorr;
