@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.50｜麥克風防干擾版</title>
+<title>直笛音高挑戰 V5.51｜導唱干擾抑制版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.50</h1>
+        <h1>🎵 直笛音高挑戰 V5.51</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2418,8 +2418,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
                 <option value="full" selected>全程導唱</option>
               </select>
             </div>
-            <div class="option-help">開啟麥克風計分時，預設靜音導唱與節拍提示，避免平板喇叭被收進麥克風。視覺節拍燈仍會亮起。</div>
-            <label class="check-row"><input id="headphoneAudio" type="checkbox"> 我已使用耳機，計分時仍播放導唱與節拍音</label>
+            <div class="option-help">麥克風計分時仍可播放導唱。系統會嘗試從收音中抑制導唱基音，建議將導唱音量調到能聽清楚的程度。</div>
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
               <select id="guideOctave" class="guide-mode-select">
@@ -2738,6 +2737,7 @@ const state = {
   visualMode:"falling",
   guideEventId:null,
   guideVoice:null,
+  guideReferences:[],
   fingeringEventId:null,
   nextFingeringEventId:null
 };
@@ -2773,7 +2773,6 @@ const guideModeSelect=$("guideModeSelect"), gameGuideControls=$("gameGuideContro
 const visualModeSelect=$("visualModeSelect"), gameVisualControls=$("gameVisualControls");
 const previewRange=$("previewRange"), previewValue=$("previewValue");
 const toleranceRange=$("toleranceRange"), toleranceValue=$("toleranceValue"), metronomeToggle=$("metronomeToggle");
-const headphoneAudio=$("headphoneAudio");
 const startBtn=$("startBtn"), demoBtn=$("demoBtn"), pauseBtn=$("pauseBtn"), backBtn=$("backBtn");
 const hudTitle=$("hudTitle"), hudSub=$("hudSub"), hudBpm=$("hudBpm"), progressText=$("progressText"), scoreText=$("scoreText");
 const liveFeedback=$("liveFeedback"), liveGrade=$("liveGrade");
@@ -4927,6 +4926,7 @@ function performanceTimeToTick(perfTime){
 function updatePitch(){
   if(state.demoMode||!state.analyser||!state.audioBuffer) return;
   state.analyser.getFloatTimeDomainData(state.audioBuffer);
+  suppressGuideFrequencies(state.audioBuffer,state.audioContext.sampleRate);
   const freq=autoCorrelate(state.audioBuffer,state.audioContext.sampleRate);
   const meterScale=state.micIsIPad?4200:1800;
   meterFill.style.width=`${Math.max(0,Math.min(100,state.detectedVolume*meterScale))}%`;
@@ -4947,6 +4947,29 @@ function updatePitch(){
     statusText.textContent=state.micIsIPad
       ? "等待直笛聲；請讓 iPad 麥克風朝向直笛，距離約 20～40 公分"
       : "等待清楚、穩定的直笛聲";
+  }
+}
+
+function suppressGuideFrequencies(buffer,sampleRate){
+  const now=performance.now();
+  state.guideReferences=state.guideReferences.filter(ref=>ref.until>now);
+  const frequencies=state.guideReferences.map(ref=>ref.frequency);
+  if(state.guideVoice) frequencies.push(state.guideVoice.frequency);
+  for(const frequency of new Set(frequencies)){
+    if(!frequency) continue;
+    const step=2*Math.PI*frequency/sampleRate;
+    let ss=0,cc=0,sc=0,ys=0,yc=0;
+    for(let i=0;i<buffer.length;i++){
+      const s=Math.sin(step*i),c=Math.cos(step*i);
+      ss+=s*s; cc+=c*c; sc+=s*c;
+      ys+=buffer[i]*s; yc+=buffer[i]*c;
+    }
+    const determinant=ss*cc-sc*sc;
+    if(determinant<=0) continue;
+    const a=(ys*cc-yc*sc)/determinant, b=(yc*ss-ys*sc)/determinant;
+    for(let i=0;i<buffer.length;i++){
+      buffer[i]-=a*Math.sin(step*i)+b*Math.cos(step*i);
+    }
   }
 }
 
@@ -5233,7 +5256,7 @@ function updateVisualBeats(tick){
   [...visualBeatLights.children].forEach((light,i)=>light.classList.toggle("lit",pulse && i===index));
 }
 function playClick(accent=false){
-  if(!metronomeToggle.checked || (state.running && !state.demoMode && !headphoneAudio.checked)) return;
+  if(!metronomeToggle.checked) return;
   const ac = state.audioContext || window.__clickAudioContext ||
     (window.__clickAudioContext = new (AudioContext || webkitAudioContext)());
   if(ac.state === "suspended") ac.resume().catch(() => {});
@@ -5271,6 +5294,8 @@ function stopGuideVoice(){
   const voice=state.guideVoice;
   if(!voice) return;
   state.guideVoice=null;
+  state.guideReferences=state.guideReferences.filter(ref=>ref.until>performance.now());
+  state.guideReferences.push({frequency:voice.frequency,until:performance.now()+180});
 
   try{
     const now=voice.ac.currentTime;
@@ -5305,7 +5330,9 @@ function playGuideTone(noteId,sustain=false){
   const envelope=ac.createGain();
   const now=ac.currentTime;
   const peak=.25;
-  const frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
+  let frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
+  // 計分時將導唱基音保持在直笛偵測範圍以下。
+  if(!state.demoMode) while(frequency>=480) frequency/=2;
 
   // 維持平穩基音，減少每次換音的音量起伏。
   mainOsc.type="sine";
@@ -5317,10 +5344,13 @@ function playGuideTone(noteId,sustain=false){
   gain.gain.setValueAtTime(Math.max(.0001,state.guideVolume),now);
 
   const oscillators=[mainOsc];
-  const voice={ac,oscillators,gain,envelope};
+  const voice={ac,oscillators,gain,envelope,frequency};
   state.guideVoice=voice;
   mainOsc.onended=()=>{
-    if(state.guideVoice===voice) state.guideVoice=null;
+    if(state.guideVoice===voice){
+      state.guideVoice=null;
+      state.guideReferences.push({frequency,until:performance.now()+180});
+    }
   };
 
   mainOsc.connect(mainGain).connect(envelope);
@@ -5336,7 +5366,7 @@ function playGuideTone(noteId,sustain=false){
 }
 
 function updateGuide(currentTick){
-  if(state.guideMode==="off" || (!state.demoMode && !headphoneAudio.checked) || currentTick<0 || !state.song){
+  if(state.guideMode==="off" || currentTick<0 || !state.song){
     if(state.guideEventId!==null || state.guideVoice) resetGuidePlayback();
     return;
   }
