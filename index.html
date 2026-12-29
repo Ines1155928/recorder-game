@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.37｜視覺節拍器版</title>
+<title>直笛音高挑戰 V5.38｜低八度導唱版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2170,6 +2170,9 @@ body:not(.setup-mode) > .setup-actions{
 .follow-beat-lights{display:flex;align-items:center;gap:9px;flex-shrink:0}
 .follow-beat-light{width:22px;height:22px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
 .follow-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 10px #ffc94d}
+.hud .visual-beat-lights{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:8px;background:#214d69}
+.visual-beat-light{width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
+.visual-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 9px #ffc94d}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#e46b12 !important}
 #gameScreen[data-visual-mode="score"] #gameCanvas,
 #gameScreen[data-visual-mode="score"] .center-message{display:none}
@@ -2209,7 +2212,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.37</h1>
+        <h1>🎵 直笛音高挑戰 V5.38</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2406,6 +2409,11 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
               </select>
             </div>
             <div class="option-help">音頭提示會在每個音開始時播放短音；全程導唱會完整播放旋律。使用麥克風計分時，建議戴耳機避免喇叭聲被誤判。</div>
+            <div class="option-row">
+              <label for="guideVolume">低八度導唱音量</label>
+              <input id="guideVolume" type="range" min="0" max="100" value="75">
+              <span id="guideVolumeValue">75%</span>
+            </div>
             <div class="option-row guide-option-row">
               <label for="visualModeSelect">遊戲呈現</label>
               <select id="visualModeSelect" class="guide-mode-select">
@@ -2463,6 +2471,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
     </div>
     <div class="stat"><span class="stat-label">進度</span><span id="progressText" class="stat-value">0%</span></div>
     <div class="stat"><span class="stat-label">分數</span><span id="scoreText" class="stat-value">0</span></div>
+    <div id="visualBeatLights" class="stat visual-beat-lights" role="img" aria-label="視覺節拍器"></div>
 
     <div id="liveFeedback" class="live-feedback grade-ready" aria-live="polite" aria-label="即時判定">
       <div class="live-feedback-main">
@@ -2483,9 +2492,6 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
     <div id="followScore" class="follow-score" hidden>
       <div class="follow-status" aria-live="off">
         <span id="followStatusText">準備跟奏</span>
-        <div class="follow-beat-lights" role="img" aria-label="三燈視覺節拍器">
-          <span class="follow-beat-light"></span><span class="follow-beat-light"></span><span class="follow-beat-light"></span>
-        </div>
       </div>
       <div id="followNotation" class="score-notation"></div>
     </div>
@@ -2702,6 +2708,7 @@ const state = {
   shuffleEachStart:true,
   speedControlsReady:false,
   guideMode:"full",
+  guideVolume:.75,
   visualMode:"falling",
   guideEventId:null,
   guideVoice:null,
@@ -2760,7 +2767,9 @@ let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=
 let scoreLibraryPromise=null;
 const followScore=$("followScore"), followNotation=$("followNotation");
 const followStatus=followScore.querySelector(".follow-status"), followStatusText=$("followStatusText");
-const followBeatLights=[...followScore.querySelectorAll(".follow-beat-light")];
+const visualBeatLights=$("visualBeatLights"), guideVolume=$("guideVolume");
+const guideVolumeValue=$("guideVolumeValue");
+let visualBeatCount=0;
 let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
 
 const resultOverlay=$("resultOverlay");
@@ -3585,6 +3594,7 @@ function parseMusicXML(xmlText, fallbackName){
   let absoluteTick=0;
   let measureCount=0;
   const measureStarts=[];
+  const timeSignatures=[];
   let voiceWarnings=false, chordWarnings=false, unsupportedPitch=false;
   const rawEvents=[];
   const activeTies=new Map();
@@ -3603,8 +3613,9 @@ function parseMusicXML(xmlText, fallbackName){
       if(Number.isFinite(d)&&d>0) divisions=d;
       const b=Number(attr.querySelector("time > beats")?.textContent);
       const bt=Number(attr.querySelector("time > beat-type")?.textContent);
-      if(Number.isFinite(b)&&Number.isFinite(bt)){beats=b;beatType=bt}
+      if(b>0 && bt>0){beats=b;beatType=bt}
     }
+    timeSignatures.push({beats,beatType});
 
     if(originalBpm==null){
       const soundTempo=Number(measure.querySelector('direction sound[tempo]')?.getAttribute("tempo"));
@@ -3728,7 +3739,8 @@ function parseMusicXML(xmlText, fallbackName){
 
   return{
     title, originalBpm:originalBpm||80, timeSignature:`${beats}/${beatType}`,
-    beats, beatType, measureCount, measureStarts, events, usedNotes, totalTicks, warnings,
+    beats:timeSignatures[0]?.beats||beats, beatType:timeSignatures[0]?.beatType||beatType,
+    measureCount, measureStarts, timeSignatures, events, usedNotes, totalTicks, warnings,
     scoreXml:xmlText
   };
 }
@@ -3959,11 +3971,6 @@ function ensureFollowScore(){
 }
 
 function updateFollowScore(tick){
-  const beatTicks=TPQN*4/(state.song.beatType||4);
-  const beat=Math.floor(tick/beatTicks);
-  const lightIndex=((beat%3)+3)%3;
-  const pulse=tick/beatTicks-beat<0.55;
-  followBeatLights.forEach((light,index)=>light.classList.toggle("lit",!state.paused && pulse && index===lightIndex));
   const events=state.song?.events||[];
   const current=events.find(ev=>tick>=ev.startTick && tick<ev.startTick+ev.durationTick)||null;
   const next=events.find(ev=>ev.startTick>tick)||null;
@@ -4302,6 +4309,11 @@ setupSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP));
 gameSpeedDown.addEventListener("click",()=>adjustPracticeSpeed(-SPEED_STEP,true));
 gameSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP,true));
 guideModeSelect.addEventListener("change",()=>syncGuideMode(guideModeSelect.value));
+guideVolume.addEventListener("input",()=>{
+  state.guideVolume=Number(guideVolume.value)/100;
+  guideVolumeValue.textContent=guideVolume.value+"%";
+  if(state.guideVoice) state.guideVoice.gain.gain.setTargetAtTime(Math.max(.0001,state.guideVolume),state.guideVoice.ac.currentTime,.02);
+});
 gameGuideControls.addEventListener("click",event=>{
   const button=event.target.closest("button[data-guide-mode]");
   if(button) syncGuideMode(button.dataset.guideMode,true);
@@ -4503,7 +4515,7 @@ pauseBtn.addEventListener("click",()=>{
     state.timelineAnchorTick=getCurrentTick(now);
     state.timelineAnchorPerf=now;
     resetGuidePlayback();
-    state.paused=true; state.pauseStarted=now; followBeatLights.forEach(light=>light.classList.remove("lit")); pauseBtn.textContent="▶"; pauseBtn.setAttribute("aria-label","繼續"); pauseBtn.title="繼續"; showMessage("暫停","",999999);
+    state.paused=true; state.pauseStarted=now; clearVisualBeats(); pauseBtn.textContent="▶"; pauseBtn.setAttribute("aria-label","繼續"); pauseBtn.title="繼續"; showMessage("暫停","",999999);
   }else{
     const now=performance.now();
     state.paused=false; state.pausedDuration+=now-state.pauseStarted; pauseBtn.textContent="⏸"; pauseBtn.setAttribute("aria-label","暫停"); pauseBtn.title="暫停"; messageCard.classList.remove("show");
@@ -5100,6 +5112,40 @@ function updateMetronome(currentTick){
     state.nextMetronomeBeat++;
   }
 }
+
+function clearVisualBeats(){
+  for(const light of visualBeatLights.querySelectorAll(".visual-beat-light")) light.classList.remove("lit");
+}
+
+function updateVisualBeats(tick){
+  const song=state.song;
+  if(!song || state.paused){clearVisualBeats();return;}
+  const offset=song.segmentRange ? state.librarySong.measureStarts[song.segmentRange.start-1] : 0;
+  const absolute=tick+offset;
+  const starts=state.librarySong?.measureStarts===song.measureStarts ? song.measureStarts : song.measureStarts;
+  let measure=0;
+  if(absolute>=0 && starts){
+    while(measure+1<starts.length-1 && starts[measure+1]<=absolute) measure++;
+  }
+  const signatureIndex=measure+(song.segmentRange ? song.segmentRange.start-1 : 0);
+  const signature=song.timeSignatures?.[signatureIndex]||{beats:song.beats||4,beatType:song.beatType||4};
+  const count=Math.max(1,Math.min(32,signature.beats));
+  if(count!==visualBeatCount){
+    visualBeatCount=count;
+    visualBeatLights.replaceChildren(...Array.from({length:count},()=>{
+      const light=document.createElement("span");
+      light.className="visual-beat-light";
+      return light;
+    }));
+    visualBeatLights.setAttribute("aria-label",`${count} 拍視覺節拍器`);
+  }
+  const beatTicks=TPQN*4/(signature.beatType||4);
+  const local=absolute<0 ? tick : absolute-(starts?.[measure]||0);
+  const beat=Math.floor(local/beatTicks);
+  const index=((beat%count)+count)%count;
+  const pulse=local/beatTicks-beat<.55;
+  [...visualBeatLights.children].forEach((light,i)=>light.classList.toggle("lit",pulse && i===index));
+}
 function playClick(accent=false){
   if(!metronomeToggle.checked) return;
   const ac = state.audioContext || window.__clickAudioContext ||
@@ -5164,39 +5210,50 @@ function playGuideTone(noteId,sustain=false){
 
   const mainOsc=ac.createOscillator();
   const brightOsc=ac.createOscillator();
+  const upperOsc=ac.createOscillator();
   const mainGain=ac.createGain();
   const brightGain=ac.createGain();
+  const upperGain=ac.createGain();
   const gain=ac.createGain();
+  const envelope=ac.createGain();
   const now=ac.currentTime;
-  const peak=sustain?.22:.25;
+  const peak=.48;
+  const frequency=note.freq/2;
 
-  // 木槌音頭短暫帶出泛音；長音只保留柔和的基音。
+  // 低八度基音延續長音，木槌泛音在音頭後快速衰減。
   mainOsc.type="sine";
-  mainOsc.frequency.setValueAtTime(note.freq,now);
+  mainOsc.frequency.setValueAtTime(frequency,now);
   brightOsc.type="sine";
-  brightOsc.frequency.setValueAtTime(note.freq*2,now);
+  brightOsc.frequency.setValueAtTime(frequency*2,now);
+  upperOsc.type="sine";
+  upperOsc.frequency.setValueAtTime(frequency*3.98,now);
   mainGain.gain.setValueAtTime(1,now);
-  mainGain.gain.exponentialRampToValueAtTime(.6,now+.28);
-  brightGain.gain.setValueAtTime(.16,now);
-  brightGain.gain.exponentialRampToValueAtTime(.0001,now+.22);
-  gain.gain.setValueAtTime(.0001,now);
-  gain.gain.exponentialRampToValueAtTime(peak,now+.018);
+  mainGain.gain.setTargetAtTime(.23,now,.285);
+  brightGain.gain.setValueAtTime(.19,now);
+  brightGain.gain.setTargetAtTime(.0001,now,.125);
+  upperGain.gain.setValueAtTime(.055,now);
+  upperGain.gain.setTargetAtTime(.0001,now,.067);
+  envelope.gain.setValueAtTime(.0001,now);
+  envelope.gain.exponentialRampToValueAtTime(peak,now+.009);
+  gain.gain.setValueAtTime(Math.max(.0001,state.guideVolume),now);
 
-  const oscillators=[mainOsc,brightOsc];
+  const oscillators=[mainOsc,brightOsc,upperOsc];
   const voice={ac,oscillators,gain};
   state.guideVoice=voice;
   mainOsc.onended=()=>{
     if(state.guideVoice===voice) state.guideVoice=null;
   };
 
-  mainOsc.connect(mainGain).connect(gain);
-  brightOsc.connect(brightGain).connect(gain);
+  mainOsc.connect(mainGain).connect(envelope);
+  brightOsc.connect(brightGain).connect(envelope);
+  upperOsc.connect(upperGain).connect(envelope);
+  envelope.connect(gain);
   gain.connect(ac.destination);
   oscillators.forEach(osc=>osc.start(now));
 
   if(!sustain){
-    gain.gain.setValueAtTime(peak,now+.20);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+.31);
+    envelope.gain.setValueAtTime(peak,now+.20);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+.31);
     oscillators.forEach(osc=>osc.stop(now+.32));
   }
 }
@@ -5760,6 +5817,7 @@ function getReceiverFeedback(noteId,currentTick,now){
 }
 
 function drawGame(currentTick){
+  updateVisualBeats(currentTick);
   if(state.visualMode==="score"){
     updateFollowScore(currentTick);
     return;
