@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.36｜樂譜跟奏版</title>
+<title>直笛音高挑戰 V5.37｜視覺節拍器版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2166,9 +2166,11 @@ body:not(.setup-mode) > .setup-actions{
 .follow-score{flex:1;min-width:0;overflow:auto;padding:14px;background:#f4f8fb}
 .follow-score[hidden]{display:none}
 .follow-score .score-notation{max-height:none;overflow:visible}
-.follow-status{position:sticky;top:0;z-index:2;padding:10px 16px;background:#214d69;color:white;border-radius:12px;font-size:20px;font-weight:900}
+.follow-status{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#214d69;color:white;border-radius:12px;font-size:20px;font-weight:900}
+.follow-beat-lights{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.follow-beat-light{width:22px;height:22px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
+.follow-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 10px #ffc94d}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#e46b12 !important}
-.follow-score .follow-next,.follow-score .follow-next path{fill:#168aa0 !important}
 #gameScreen[data-visual-mode="score"] #gameCanvas,
 #gameScreen[data-visual-mode="score"] .center-message{display:none}
 .hud #scoreBtn{min-height:42px;padding:5px 10px;color:#fff;background:#315f82;border:3px solid #194765;border-radius:12px;font-weight:900}
@@ -2207,7 +2209,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.36</h1>
+        <h1>🎵 直笛音高挑戰 V5.37</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2479,7 +2481,12 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
   <div class="game-area">
     <canvas id="gameCanvas"></canvas>
     <div id="followScore" class="follow-score" hidden>
-      <div class="follow-status" aria-live="off">準備跟奏</div>
+      <div class="follow-status" aria-live="off">
+        <span id="followStatusText">準備跟奏</span>
+        <div class="follow-beat-lights" role="img" aria-label="三燈視覺節拍器">
+          <span class="follow-beat-light"></span><span class="follow-beat-light"></span><span class="follow-beat-light"></span>
+        </div>
+      </div>
       <div id="followNotation" class="score-notation"></div>
     </div>
     <aside id="fingeringPanel" class="fingering-panel" aria-label="目前音符的英式與德式指法">
@@ -2752,7 +2759,8 @@ const scoreTitle=$("scoreTitle");
 let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=scoreBtn;
 let scoreLibraryPromise=null;
 const followScore=$("followScore"), followNotation=$("followNotation");
-const followStatus=followScore.querySelector(".follow-status");
+const followStatus=followScore.querySelector(".follow-status"), followStatusText=$("followStatusText");
+const followBeatLights=[...followScore.querySelectorAll(".follow-beat-light")];
 let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
 
 const resultOverlay=$("resultOverlay");
@@ -3925,7 +3933,7 @@ function ensureFollowScore(){
   const offset=segment ? state.librarySong.measureStarts[segment.start-1] : 0;
   followNotes=[]; followActive=null; followNext=null;
   followScore.scrollTop=0;
-  followStatus.textContent="準備跟奏";
+  followStatusText.textContent="準備跟奏";
   renderScore(followNotation,xml,osmd=>{
     if(followXml!==xml || followSegment!==segmentKey) return;
     const events=state.song.events;
@@ -3951,14 +3959,19 @@ function ensureFollowScore(){
 }
 
 function updateFollowScore(tick){
+  const beatTicks=TPQN*4/(state.song.beatType||4);
+  const beat=Math.floor(tick/beatTicks);
+  const lightIndex=((beat%3)+3)%3;
+  const pulse=tick/beatTicks-beat<0.55;
+  followBeatLights.forEach((light,index)=>light.classList.toggle("lit",!state.paused && pulse && index===lightIndex));
   const events=state.song?.events||[];
   const current=events.find(ev=>tick>=ev.startTick && tick<ev.startTick+ev.durationTick)||null;
   const next=events.find(ev=>ev.startTick>tick)||null;
   if(current===followActive && next===followNext) return;
   for(const item of followNotes){
-    item.head.classList.remove("follow-active","follow-next");
-    for(const label of item.labels) label.classList.remove("follow-active","follow-next");
-    const style=item.event===current?"follow-active":item.event===next?"follow-next":null;
+    item.head.classList.remove("follow-active");
+    for(const label of item.labels) label.classList.remove("follow-active");
+    const style=item.event===current?"follow-active":null;
     if(style){
       item.head.classList.add(style);
       for(const label of item.labels) label.classList.add(style);
@@ -3967,7 +3980,7 @@ function updateFollowScore(tick){
   const changed=(current||next)!==(followActive||followNext);
   followActive=current; followNext=next;
   const shown=current||next;
-  followStatus.textContent=shown
+  followStatusText.textContent=shown
     ? `${current?"現在":"準備"} · ${NOTE_BY_ID[shown.noteId].label} ${shown.measure?"｜第 "+shown.measure+" 小節":""}`
     : "跟奏完成";
   if(changed && shown){
@@ -4490,7 +4503,7 @@ pauseBtn.addEventListener("click",()=>{
     state.timelineAnchorTick=getCurrentTick(now);
     state.timelineAnchorPerf=now;
     resetGuidePlayback();
-    state.paused=true; state.pauseStarted=now; pauseBtn.textContent="▶"; pauseBtn.setAttribute("aria-label","繼續"); pauseBtn.title="繼續"; showMessage("暫停","",999999);
+    state.paused=true; state.pauseStarted=now; followBeatLights.forEach(light=>light.classList.remove("lit")); pauseBtn.textContent="▶"; pauseBtn.setAttribute("aria-label","繼續"); pauseBtn.title="繼續"; showMessage("暫停","",999999);
   }else{
     const now=performance.now();
     state.paused=false; state.pausedDuration+=now-state.pauseStarted; pauseBtn.textContent="⏸"; pauseBtn.setAttribute("aria-label","暫停"); pauseBtn.title="暫停"; messageCard.classList.remove("show");
