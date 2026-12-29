@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.54｜導唱音量調整</title>
+<title>直笛音高挑戰 V5.55｜曲目清單大字版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2367,6 +2367,19 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 .game-guide-volume{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:14px;font-weight:800}
 .game-guide-volume input{width:clamp(65px,8vw,120px);accent-color:#55d8ff;touch-action:pan-y}
 .game-guide-volume span{min-width:38px;text-align:right;color:#eaf7ff}
+#setupScreen[data-library-step="list"] .panel h2{font-size:clamp(28px,3vw,40px)}
+#setupScreen[data-library-step="list"] .song-library{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+}
+#setupScreen[data-library-step="list"] .song-card{min-height:190px;padding:16px;gap:6px}
+#setupScreen[data-library-step="list"] .song-card-title{font-size:clamp(26px,2.8vw,36px);font-weight:800;line-height:1.25}
+#setupScreen[data-library-step="list"] .song-card-meta{font-size:clamp(17px,1.8vw,22px);line-height:1.45}
+#setupScreen[data-library-step="list"] .song-mini-tag{font-size:16px;padding:4px 9px}
+#setupScreen[data-library-step="list"] .song-select-button,
+#setupScreen[data-library-step="list"] #refreshLibraryBtn{font-size:20px;min-height:48px;padding:8px 16px}
+#setupScreen[data-library-step="list"] .library-control{font-size:clamp(18px,1.9vw,23px);min-height:52px}
+#setupScreen[data-library-step="list"] .library-status,
+#setupScreen[data-library-step="list"] .google-library-hint{font-size:17px;line-height:1.5}
 </style>
 </head>
 <body class="setup-mode">
@@ -2378,7 +2391,7 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.54</h1>
+        <h1>🎵 直笛音高挑戰 V5.55</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
