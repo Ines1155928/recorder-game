@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.51｜導唱干擾抑制版</title>
+<title>直笛音高挑戰 V5.53｜深藍舞台預覽</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2183,7 +2183,13 @@ body:not(.setup-mode) > .setup-actions{
 .game-instruments .game-speed-button{border:2px solid #8ba6b7;border-radius:9px;color:#214d69;background:#edf7fb;font-size:21px}
 .game-instruments .game-speed-button:disabled{opacity:.45}
 .game-instruments .stat-value{color:#fff}
+#gameScreen[data-visual-mode="falling"] .game-area{background:#07152d}
+#gameScreen[data-visual-mode="falling"] #gameCanvas{flex:1 1 0;width:100%;height:100%}
+#gameScreen[data-visual-mode="falling"] .game-instruments{bottom:4px}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#e46b12 !important}
+.follow-score .score-beat-cue{fill:#1989b6 !important;filter:drop-shadow(0 0 3px #66d7ff)}
+.follow-score .score-beat-impact{fill:#e46b12 !important;filter:drop-shadow(0 0 5px #ffbd55)}
+.score-beat-ring{pointer-events:none;fill:none;stroke:#f6a52b;stroke-width:3}
 #gameScreen[data-visual-mode="score"] #gameCanvas,
 #gameScreen[data-visual-mode="score"] .center-message{display:none}
 .hud #scoreBtn{min-height:42px;padding:5px 10px;color:#fff;background:#315f82;border:3px solid #194765;border-radius:12px;font-weight:900}
@@ -2211,6 +2217,151 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
   .fingering-row{height:24px}
   .fingering-key{font-size:9px}
 }
+.student-settings{margin-top:20px;display:grid;gap:22px}
+.student-settings [hidden],#preview[hidden],#previewHeading[hidden]{display:none !important}
+.student-settings .speed-option-row{display:grid;grid-template-columns:1fr minmax(64px,90px) minmax(80px,120px) minmax(64px,90px);align-items:center;gap:10px}
+.student-settings .speed-option-row > label{grid-column:1;text-align:left}
+.student-settings .speed-range-control{display:contents}
+.student-settings .speed-range-control input{display:none}
+.student-settings #setupSpeedDown{grid-column:2;grid-row:1}
+.student-settings #setupSpeedUp{grid-column:4;grid-row:1}
+.student-settings #speedValue{grid-column:3;grid-row:1;align-self:center;text-align:center}
+.student-settings .speed-option-row > label,.student-label{font-size:clamp(22px,2.8vw,30px);font-weight:900;color:#234a65}
+.student-settings .speed-step-button{min-width:60px;min-height:60px;font-size:30px}
+.student-settings .speed-value{font-size:28px;font-weight:900}
+.student-choice{display:grid;gap:10px}
+.student-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.student-buttons button{min-height:62px;border:2px solid #91b5c9;border-radius:15px;background:#e6f1f7;color:#244d67;font-size:clamp(19px,2.6vw,28px);font-weight:900;padding:8px}
+.student-buttons button[aria-pressed="true"]{background:#24678b;border-color:#164969;color:white;box-shadow:0 3px 0 #164969}
+.teacher-settings{border-top:1px solid #b7cbd7;padding-top:12px}
+.teacher-settings summary{font-size:18px;font-weight:800;color:#345b72;cursor:pointer}
+.teacher-settings .option-row,.teacher-settings .check-row,.teacher-settings .judgement-hint{margin-top:12px}
+.segment-dialog .score-notation{position:relative}
+.segment-range[hidden],#segmentPickBtn[hidden]{display:none !important}
+.segment-instruction{font-size:clamp(18px,2.5vw,26px);font-weight:800;color:#234a65}
+.segment-measure{position:absolute;z-index:2;border:2px solid transparent;border-radius:8px;background:transparent;color:#235a78;padding:0;cursor:pointer}
+.segment-measure:hover,.segment-measure:focus-visible{border-color:#3988b3}
+.segment-measure.selected{background:rgba(60,163,220,.22);border-color:#3988b3}
+.segment-measure span{position:absolute;top:0;left:2px;background:#e0f1fa;color:#174a68;border-radius:6px;padding:1px 5px;font-size:15px;font-weight:900}
+.segment-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.segment-dialog-actions button,#segmentPickBtn,#segmentCancel{min-height:48px;border:2px solid #397599;border-radius:12px;padding:8px 16px;font-size:20px;font-weight:800;color:#214d69;background:#e1f1f8}
+#segmentConfirm{background:#24678b;color:white}
+#segmentConfirm:disabled{opacity:.5}
+#setupScreen[data-library-step="settings"] .selection-header h2{font-size:clamp(26px,3.5vw,40px)}
+#setupScreen[data-library-step="settings"] .song-info .info-value{font-size:clamp(22px,3vw,34px)}
+#setupScreen[data-library-step="settings"] #setupScoreBtn{display:inline-flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;min-height:60px;padding:10px 24px;border:2px solid #215b7b;border-radius:16px;background:#24678b;color:#fff;box-shadow:0 4px 0 #174560;font-size:clamp(22px,2.5vw,28px);font-weight:900}
+#setupScoreBtn::before{content:"";width:25px;height:25px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 18V5l11-2v13h-2V7l-7 1v10zM9 17c0 2-2 4-5 4s-3-2-2-4 4-3 7-2zm11-3c0 2-2 4-5 4s-3-2-2-4 4-3 7-2z'/%3E%3C/svg%3E") center/contain no-repeat}
+#setupScreen[data-library-step="settings"] #setupScoreBtn[hidden]{display:none}
+#setupScreen[data-library-step="settings"] #scoreSection,
+#setupScreen[data-library-step="settings"] #noteTags,
+#setupScreen[data-library-step="settings"] #selectedMeta,
+#setupScreen[data-library-step="settings"] #songBpmLabel,
+#setupScreen[data-library-step="settings"] #songBpmLabel + .info-value{display:none !important}
+#setupScreen[data-library-step="settings"] .song-info{grid-template-columns:repeat(2,minmax(0,1fr))}
+#setupScreen[data-library-step="settings"] .song-info .info-item:first-child{grid-column:1 / -1}
+#setupScreen[data-library-step="settings"] .song-info .info-item:has(#songBpmLabel){display:none}
+#setupScreen[data-library-step="settings"] .segment-range:has(select:disabled),
+#setupScreen[data-library-step="settings"] .segment-controls:has(#segmentToggle:not(:checked)) .segment-status{display:none}
+#setupScreen[data-library-step="settings"] .song-info .info-item:first-child .info-value{font-size:clamp(32px,4vw,48px)}
+@media(max-width:580px){
+  .student-settings .speed-option-row{grid-template-columns:1fr 44px 64px 44px;gap:5px}
+  .student-settings .speed-step-button{min-width:44px;min-height:50px}
+  .student-settings .speed-value{font-size:20px}
+  .student-buttons{gap:6px}
+}
+/* 深藍舞台主題，樂譜紙張保留白底。 */
+:root{
+  --bg1:#07152d;--bg2:#10284b;--panel:#102441;--panel2:#142e4c;
+  --text:#f1f8ff;--muted:#b5d0df;--accent:#55d8ff;--good:#53e08f;--warn:#ffd166;--bad:#ff5a67;
+}
+html,body{background:linear-gradient(160deg,#10284b,#07152d 65%);color:var(--text)}
+#setupScreen::before,#setupScreen::after,.cute-stickers{display:none}
+.setup-card,.panel,.panel:first-child,.panel:nth-child(2),.result-report,.score-dialog{
+  background:#102441;border:1px solid #315574;color:var(--text);box-shadow:0 12px 32px #030b1b66;
+}
+h1,.panel h2,.selection-header h2,.hud-title,.info-value,.result-header h2,
+.song-card-title,.student-label,.student-settings .speed-option-row > label{color:var(--text)}
+.subtitle,.info-label,.song-card-meta,.library-status,.selected-meta,.result-eyebrow,
+.result-song-name,.practice-mode-button small,.teacher-settings summary{color:var(--muted)}
+.badge,.selected-meta,.info-item,.segment-controls,.stat,.stat:nth-of-type(1),
+.stat:nth-of-type(2),.stat:nth-of-type(3){background:#183552;border:1px solid #365b76;color:var(--text);box-shadow:none}
+.practice-mode-button,.practice-mode-button.active,.song-card,.song-card:nth-child(n),
+.student-buttons button,.library-control,.guide-mode-select,.result-grade-card,.result-note-row{
+  background:#173451;border:1px solid #365b76;color:var(--text);box-shadow:none;
+}
+.practice-mode-button strong,.song-card-title,.student-settings .speed-value{color:var(--text)}
+.practice-mode-button.active,.song-card.selected,.student-buttons button[aria-pressed="true"],
+.hud .game-mode-controls button[aria-pressed="true"]{
+  background:#205775;border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px #55d8ff33;
+}
+.song-card::before{color:#55d8ff22}
+.song-card:hover{border-color:var(--accent)}
+.song-select-button,.primary,#setupScoreBtn,.result-back-button,#backToLibraryBtn,
+.segment-dialog-actions button,#segmentPickBtn,#segmentCancel{
+  background:#24678b;color:#fff;border:1px solid #55a8ce;box-shadow:0 3px 0 #123b57;
+}
+.hud,.bottom-bar,.setup-actions,.game-area{background:#0b1c35 !important;border-color:#315574 !important}
+.hud .game-mode-controls button,.secondary,.speed-step-button,.hud button{
+  background:#173b58;color:#eaf7ff;border-color:#406b88;box-shadow:none;
+}
+.hud .game-mode-controls button[aria-pressed="true"]{background:#205775;color:#fff}
+.check-row,.option-row label,.result-section-title span,.result-summary-text span,
+.result-grade-count,.segment-status{color:var(--muted)}
+.result-grade-card.perfect,.result-mini-grade.perfect{background:#194b40;color:#a5f4c9}
+.result-grade-card.good,.result-mini-grade.good{background:#20465e;color:#a9e5ff}
+.result-grade-card.ok,.result-mini-grade.ok{background:#504429;color:#ffe29b}
+.result-grade-card.miss,.result-mini-grade.miss{background:#542d40;color:#ffb2ba}
+.result-grade-percent,.result-grade-name,.result-note-name,.result-summary-text strong,
+.result-main-score span,.result-section-title h3,.result-advice,.result-note-rate{color:var(--text)}
+.result-main-score,.result-advice,.result-score-summary{background:#173451;border-color:#365b76}
+.score-notation{background:#fff;color:#304f6b}
+.segment-instruction{color:var(--text)}
+.score-dialog-header h2{color:var(--text)}
+.google-library-hint,.library-status.success,.library-status.error,.library-empty{
+  background:#173451;border:1px solid #365b76;color:var(--muted);box-shadow:none
+}
+.library-status.success{color:var(--good)}
+.library-status.error{color:var(--bad)}
+.library-status.success,.library-status.error,.icon-button{background:#173451 !important;border:1px solid #365b76 !important;color:var(--muted) !important}
+.library-status.success{color:var(--good) !important}
+.library-status.error{color:var(--bad) !important}
+.library-control::placeholder{color:#91b1c4}
+.result-note-row,.result-grade-card{border-color:#365b76}
+.result-note-counts,.result-grade-count,.result-summary-text span{color:var(--muted)}
+html.setup-mode body .setup-actions{
+  background:#102441 !important;border-color:#315574 !important;box-shadow:0 8px 24px #030b1b66;
+}
+.setup-actions .secondary{background:#173b58;color:var(--text);border:1px solid #406b88}
+.setup-actions .primary{background:#55d8ff;color:#07152d}
+.bottom-bar .meter-box,.bottom-bar .detected-box,.bottom-bar .tip-box,
+.hud .live-feedback{background:#173451;color:var(--text);border:1px solid #365b76;box-shadow:none}
+.bottom-bar .meter-box *, .bottom-bar .detected-box *, .bottom-bar .tip-box *{color:var(--muted)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+/* 柔和藍紫舞台光暈與清晰標題 */
+:root{--bg1:#152d50;--bg2:#28496f;--panel:#203b5d;--panel2:#294968;--muted:#c3d7e8}
+html,body{
+  background:
+    radial-gradient(ellipse at 12% 8%,#416a99 0%,transparent 42%),
+    radial-gradient(ellipse at 86% 16%,#554f89 0%,transparent 43%),
+    radial-gradient(ellipse at 72% 90%,#315d78 0%,transparent 40%),
+    linear-gradient(155deg,#25476d,#1b3155 55%,#152d50);
+}
+.setup-card,.panel,.panel:first-child,.panel:nth-child(2),.result-report,.score-dialog{
+  background:linear-gradient(145deg,#274565,#203856);border-color:#496984;
+}
+.practice-mode-button,.song-card,.song-card:nth-child(n),.student-buttons button,
+.library-control,.guide-mode-select,.info-item,.stat,.segment-controls{
+  background:linear-gradient(145deg,#315373,#294564);border-color:#52728c;
+}
+.practice-mode-button.active,.song-card.selected,.student-buttons button[aria-pressed="true"],
+.hud .game-mode-controls button[aria-pressed="true"]{background:#28688a;border-color:#72dbff}
+.hud,.bottom-bar,.setup-actions{background:#233e5c !important;border-color:#496984 !important}
+html.setup-mode body .setup-actions{background:#294765 !important}
+.title-row h1{
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-weight:800;letter-spacing:0;line-height:1.2;color:#f5faff;
+  text-shadow:none !important;filter:none !important;
+}
 </style>
 </head>
 <body class="setup-mode">
@@ -2222,7 +2373,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.51</h1>
+        <h1>🎵 直笛音高挑戰 V5.53</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2381,9 +2532,10 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
           <div id="noteTags" class="note-tags"></div>
           <div id="parseWarning" class="warn-box"></div>
 
-          <div class="option-group" style="margin-top:16px">
+          <div class="option-group student-settings">
             <div id="segmentControls" class="segment-controls" hidden>
               <label class="check-row"><input id="segmentToggle" type="checkbox"> 分段練習</label>
+              <button id="segmentPickBtn" type="button" hidden>在樂譜上選小節</button>
               <div class="segment-range">
                 <span>第</span><select id="segmentStart" class="library-control" aria-label="起始小節" disabled></select><span>小節到第</span>
                 <select id="segmentEnd" class="library-control" aria-label="結束小節" disabled></select><span>小節</span>
@@ -2399,18 +2551,36 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
               </div>
               <span id="speedValue" class="speed-value">速度 80</span>
             </div>
-            <div class="option-row">
+            <div class="student-choice">
+              <div class="student-label">遊戲呈現</div>
+              <div class="student-buttons" role="group" aria-label="遊戲呈現">
+                <button type="button" data-setup-visual="falling">發散式</button>
+                <button type="button" data-setup-visual="horizontal">橫向</button>
+                <button type="button" data-setup-visual="score">樂譜</button>
+              </div>
+            </div>
+            <div class="student-choice">
+              <div class="student-label">旋律提示</div>
+              <div class="student-buttons" role="group" aria-label="旋律提示">
+                <button type="button" data-setup-guide="off">關閉</button>
+                <button type="button" data-setup-guide="onset">音頭</button>
+                <button type="button" data-setup-guide="full">全程</button>
+              </div>
+            </div>
+            <details class="teacher-settings">
+            <summary>⚙ 教師進階設定</summary>
+            <div class="option-row" hidden>
               <label for="previewRange">預先看到</label>
               <input id="previewRange" type="range" min="2" max="8" step="1" value="4">
               <span id="previewValue">未來 4 拍</span>
             </div>
-            <div class="option-help">控制畫面一次能看見後面幾拍；數字越大，音符越早出現在右側，但不會改變遊戲速度。</div>
-            <div class="option-row">
+            <div class="option-help" hidden>控制畫面一次能看見後面幾拍。</div>
+            <div class="option-row" hidden>
               <label for="toleranceRange">音準寬容度（預設寬鬆）</label>
               <input id="toleranceRange" type="range" min="25" max="90" step="5" value="70">
               <span id="toleranceValue">±70¢</span>
             </div>
-            <div class="option-row guide-option-row">
+            <div class="option-row guide-option-row" hidden>
               <label for="guideModeSelect">旋律提示（導唱）</label>
               <select id="guideModeSelect" class="guide-mode-select">
                 <option value="off">關閉</option>
@@ -2418,7 +2588,6 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
                 <option value="full" selected>全程導唱</option>
               </select>
             </div>
-            <div class="option-help">麥克風計分時仍可播放導唱。系統會嘗試從收音中抑制導唱基音，建議將導唱音量調到能聽清楚的程度。</div>
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
               <select id="guideOctave" class="guide-mode-select">
@@ -2437,7 +2606,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
               <input id="guideVolume" type="range" min="0" max="100" value="75">
               <span id="guideVolumeValue">75%</span>
             </div>
-            <div class="option-row guide-option-row">
+            <div class="option-row guide-option-row" hidden>
               <label for="visualModeSelect">遊戲呈現</label>
               <select id="visualModeSelect" class="guide-mode-select">
                 <option value="horizontal">橫向軌道</option>
@@ -2445,15 +2614,15 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
                 <option value="score">樂譜跟奏</option>
               </select>
             </div>
-            <div class="option-help">樂譜跟奏會依節拍亮起音符與指法，並自動捲動到目前的小節。</div>
             <label class="check-row"><input id="metronomeToggle" type="checkbox" checked> 開啟節拍器提示音</label>
             <div class="judgement-hint">
               必須在拍點附近重新起音；提前一直吹住不算正確。同音連續出現時也要重新吐音，短倚音和主音分別計分，長音最後半拍仍可換氣。
             </div>
+            </details>
           </div>
 
-          <h2 id="previewHeading" style="margin-top:20px">③ 本曲軌道預覽</h2>
-          <div id="preview" class="preview">
+          <h2 id="previewHeading" hidden style="margin-top:20px">③ 本曲軌道預覽</h2>
+          <div id="preview" class="preview" hidden>
             <div class="preview-empty">選擇曲目後，這裡會顯示使用到的音高軌道。</div>
           </div>
           <section id="scoreSection" class="score-section" hidden>
@@ -2599,6 +2768,15 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
   <section class="score-dialog" role="dialog" aria-modal="true" aria-labelledby="scoreTitle">
     <div class="score-dialog-header"><h2 id="scoreTitle">樂譜預覽</h2><button id="scoreCloseBtn" type="button">關閉樂譜</button></div>
     <div id="gameScore" class="score-notation"></div>
+  </section>
+</div>
+
+<div id="segmentOverlay" class="score-overlay" hidden>
+  <section class="score-dialog segment-dialog" role="dialog" aria-modal="true" aria-labelledby="segmentTitle">
+    <div class="score-dialog-header"><h2 id="segmentTitle">選擇練習範圍</h2><button id="segmentCancel" type="button">取消</button></div>
+    <div id="segmentInstruction" class="segment-instruction" aria-live="polite">先點起始小節，再點結束小節。</div>
+    <div id="segmentScore" class="score-notation"></div>
+    <div class="segment-dialog-actions"><button id="segmentReset" type="button">重新選取</button><button id="segmentConfirm" type="button" disabled>確認範圍</button></div>
   </section>
 </div>
 
@@ -2765,6 +2943,9 @@ const songBpmLabel=$("songBpmLabel"), songOriginalBpm=$("songOriginalBpm"), song
 const noteTags=$("noteTags"), parseWarning=$("parseWarning"), preview=$("preview");
 const segmentControls=$("segmentControls"), segmentToggle=$("segmentToggle");
 const segmentStart=$("segmentStart"), segmentEnd=$("segmentEnd"), segmentStatus=$("segmentStatus");
+const segmentPickBtn=$("segmentPickBtn"), segmentOverlay=$("segmentOverlay"), segmentScore=$("segmentScore");
+const segmentInstruction=$("segmentInstruction"), segmentConfirm=$("segmentConfirm");
+let segmentCommitted=false, pickedStart=null, pickedEnd=null;
 
 const speedRange=$("speedRange"), speedValue=$("speedValue");
 const setupSpeedDown=$("setupSpeedDown"), setupSpeedUp=$("setupSpeedUp");
@@ -2876,6 +3057,9 @@ function updateSegmentSelection(){
   const enabled=segmentToggle.checked;
   segmentStart.disabled=!enabled;
   segmentEnd.disabled=!enabled;
+  const visual=Boolean(state.librarySong.scoreXml);
+  segmentPickBtn.hidden=!enabled || !visual;
+  document.querySelector("#segmentControls .segment-range").hidden=visual;
   const start=Number(segmentStart.value)||1;
   const end=Number(segmentEnd.value)||state.librarySong.measureCount;
   state.song=enabled
@@ -2893,7 +3077,71 @@ function updateSegmentSelection(){
   demoBtn.disabled=!state.song.events.length;
 }
 
-segmentToggle.addEventListener("change",updateSegmentSelection);
+function paintSegmentSelection(){
+  const first=Math.min(pickedStart,pickedEnd), last=Math.max(pickedStart,pickedEnd);
+  segmentScore.querySelectorAll(".segment-measure").forEach(button=>{
+    const n=Number(button.dataset.measure);
+    button.classList.toggle("selected",pickedStart!==null && n>=(pickedEnd===null?pickedStart:first) && n<=(pickedEnd===null?pickedStart:last));
+  });
+  segmentInstruction.textContent=pickedStart===null?"先點起始小節。":pickedEnd===null
+    ? `已選第 ${pickedStart} 小節，請點結束小節（同一小節可再點一次）。`
+    : `第 ${first}～${last} 小節・共 ${last-first+1} 小節`;
+  segmentConfirm.disabled=pickedEnd===null;
+}
+
+function showSegmentMeasures(){
+  segmentScore.querySelectorAll(".segment-measure").forEach(el=>el.remove());
+  const area=segmentScore.getBoundingClientRect();
+  const staves=[...segmentScore.querySelectorAll(".vf-stave")];
+  staves.slice(0,state.librarySong.measureCount).forEach((stave,i)=>{
+    const box=stave.getBoundingClientRect();
+    if(!box.width || !box.height) return;
+    const button=document.createElement("button");
+    button.type="button"; button.className="segment-measure"; button.dataset.measure=String(i+1);
+    button.setAttribute("aria-label",`第 ${i+1} 小節`);
+    Object.assign(button.style,{left:`${box.left-area.left+segmentScore.scrollLeft}px`,
+      top:`${box.top-area.top+segmentScore.scrollTop}px`,width:`${box.width}px`,height:`${box.height}px`});
+    const label=document.createElement("span"); label.textContent=String(i+1); button.appendChild(label);
+    button.addEventListener("click",()=>{
+      if(pickedStart===null || pickedEnd!==null){pickedStart=i+1; pickedEnd=null;}
+      else pickedEnd=i+1;
+      paintSegmentSelection();
+    });
+    segmentScore.appendChild(button);
+  });
+  paintSegmentSelection();
+}
+
+function openSegmentPicker(){
+  if(!state.librarySong?.scoreXml) return;
+  pickedStart=null; pickedEnd=null;
+  segmentOverlay.hidden=false;
+  segmentScore.scrollTop=0;
+  paintSegmentSelection();
+  renderScore(segmentScore,state.librarySong.scoreXml,()=>requestAnimationFrame(showSegmentMeasures));
+}
+
+function closeSegmentPicker(){
+  segmentOverlay.hidden=true;
+  if(!segmentCommitted) segmentToggle.checked=false;
+  updateSegmentSelection();
+}
+
+segmentPickBtn.addEventListener("click",openSegmentPicker);
+$("segmentCancel").addEventListener("click",closeSegmentPicker);
+$("segmentReset").addEventListener("click",()=>{pickedStart=null; pickedEnd=null; paintSegmentSelection();});
+segmentConfirm.addEventListener("click",()=>{
+  if(pickedStart===null || pickedEnd===null) return;
+  segmentStart.value=String(Math.min(pickedStart,pickedEnd));
+  segmentEnd.value=String(Math.max(pickedStart,pickedEnd));
+  segmentCommitted=true; segmentToggle.checked=true;
+  closeSegmentPicker();
+});
+segmentToggle.addEventListener("change",()=>{
+  if(!segmentToggle.checked) segmentCommitted=false;
+  updateSegmentSelection();
+  if(segmentToggle.checked && state.librarySong?.scoreXml) openSegmentPicker();
+});
 segmentStart.addEventListener("change",()=>{
   if(Number(segmentStart.value)>Number(segmentEnd.value)) segmentEnd.value=segmentStart.value;
   updateSegmentSelection();
@@ -2917,6 +3165,7 @@ function displayLoadedSong(song,preferredBpm=null){
   state.song=song;
   visualModeSelect.querySelector('[value="score"]').disabled=!song.scoreXml;
   gameVisualControls.querySelector('[data-visual-mode="score"]').disabled=!song.scoreXml;
+  document.querySelector('[data-setup-visual="score"]').disabled=!song.scoreXml;
   if(!song.scoreXml && state.visualMode==="score") syncVisualMode("falling");
   state.selected=new Set(song.usedNotes);
 
@@ -3536,6 +3785,7 @@ function applyLoadedSong(song,sourceLabel,preferredBpm=null,mode="library"){
     state.randomSong=song;
   }else{
     state.librarySong=song;
+    segmentCommitted=false;
     segmentToggle.checked=false;
     segmentStart.innerHTML="";
     segmentEnd.innerHTML="";
@@ -3975,6 +4225,8 @@ async function renderScore(container,xmlText,onDraw=null){
       drawFingerings:false
     });
     osmd.EngravingRules.MinimumDistanceBetweenSystems=24;
+    osmd.EngravingRules.StretchLastSystemLine=true;
+    osmd.EngravingRules.LastSystemMaxScalingFactor=1000;
     const score=scoreForPreview(xmlText);
     await osmd.load(score);
     if(!mount.isConnected) return;
@@ -4035,6 +4287,37 @@ function ensureFollowScore(){
 
 function updateFollowScore(tick){
   const events=state.song?.events||[];
+  for(const item of followNotes){
+    const delta=item.event.startTick-tick;
+    const cue=delta>0 && delta<=TPQN*.8;
+    const impact=delta<=0 && delta> -TPQN*.35;
+    item.head.classList.toggle("score-beat-cue",cue);
+    item.head.classList.toggle("score-beat-impact",impact);
+    let ring=item.ring;
+    if((cue || impact) && !ring){
+      const parent=item.head.parentNode;
+      if(!parent) continue;
+      const box=item.head.getBBox();
+      ring=document.createElementNS("http://www.w3.org/2000/svg","ellipse");
+      ring.setAttribute("class","score-beat-ring");
+      ring.setAttribute("cx",String(box.x+box.width/2));
+      ring.setAttribute("cy",String(box.y+box.height/2));
+      const transform=item.head.getAttribute("transform");
+      if(transform) ring.setAttribute("transform",transform);
+      parent.appendChild(ring);
+      item.ring=ring;
+    }
+    if(ring){
+      ring.style.display=cue || impact?"":"none";
+      if(cue || impact){
+        const box=item.head.getBBox();
+        const spread=cue?delta/(TPQN*.8)*12:4+(-delta/(TPQN*.35))*12;
+        ring.setAttribute("rx",String(box.width/2+3+spread));
+        ring.setAttribute("ry",String(box.height/2+3+spread));
+        ring.setAttribute("opacity",String(cue ? .85 : Math.max(0,1+delta/(TPQN*.35))));
+      }
+    }
+  }
   const current=events.find(ev=>tick>=ev.startTick && tick<ev.startTick+ev.durationTick)||null;
   const next=events.find(ev=>ev.startTick>tick)||null;
   if(current===followActive && next===followNext) return;
@@ -4209,7 +4492,7 @@ function trackXFor(noteId){
   return getTrackX(idx,selected.length,canvas.clientWidth);
 }
 function fallingReceiverY(height){
-  return Math.min(height-70,Math.max(145,height*.78));
+  return Math.min(height-100,Math.max(120,height*.68));
 }
 function getFallingTrackPoint(index,count,width,receiverY,y){
   const bottomX=getTrackX(index,count,width);
@@ -4315,6 +4598,9 @@ function syncGuideMode(value,fromGame=false){
   const changed=state.guideMode!==mode;
   state.guideMode=mode;
   guideModeSelect.value=mode;
+  document.querySelectorAll("[data-setup-guide]").forEach(button=>{
+    button.setAttribute("aria-pressed",String(button.dataset.setupGuide===mode));
+  });
   gameGuideControls.querySelectorAll("button[data-guide-mode]").forEach(button=>{
     button.setAttribute("aria-pressed",String(button.dataset.guideMode===mode));
   });
@@ -4350,6 +4636,9 @@ function syncVisualMode(value,fromGame=false){
   if(mode==="score" && state.running) ensureFollowScore();
   if(mode!=="score" && state.running) requestAnimationFrame(resizeCanvas);
   visualModeSelect.value=mode;
+  document.querySelectorAll("[data-setup-visual]").forEach(button=>{
+    button.setAttribute("aria-pressed",String(button.dataset.setupVisual===mode));
+  });
   gameVisualControls.querySelectorAll("button[data-visual-mode]").forEach(button=>{
     button.setAttribute("aria-pressed",String(button.dataset.visualMode===mode));
   });
@@ -4372,6 +4661,14 @@ setupSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP));
 gameSpeedDown.addEventListener("click",()=>adjustPracticeSpeed(-SPEED_STEP,true));
 gameSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP,true));
 guideModeSelect.addEventListener("change",()=>syncGuideMode(guideModeSelect.value));
+document.querySelectorAll("[data-setup-guide]").forEach(button=>{
+  button.addEventListener("click",()=>syncGuideMode(button.dataset.setupGuide));
+});
+document.querySelectorAll("[data-setup-visual]").forEach(button=>{
+  button.addEventListener("click",()=>syncVisualMode(button.dataset.setupVisual));
+});
+syncGuideMode(state.guideMode);
+syncVisualMode(state.visualMode);
 guideVolume.addEventListener("input",()=>{
   state.guideVolume=Number(guideVolume.value)/100;
   guideVolumeValue.textContent=guideVolume.value+"%";
@@ -5605,6 +5902,48 @@ function drawRoundedRect(x,y,w,h,r){
   const rr=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath()
 }
 
+function drawReceiverFingering(x,top,width,height,note){
+  if(height<48 || width<19) return;
+  const patterns=fingeringPair({noteId:note.id});
+  const shared=patterns[0]===patterns[1];
+  const columns=shared?[patterns[0]]:patterns;
+  const columnWidth=width/columns.length;
+  const header=shared?0:Math.min(15,height*.15);
+  const row=Math.min(16,(height-header-3)/8);
+  if(row<5) return;
+  ctx.save();
+  ctx.fillStyle="rgba(7,18,38,.78)";
+  drawRoundedRect(x-width/2,top,width,header+row*8+3,5);
+  ctx.fill();
+  columns.forEach((pattern,col)=>{
+    const cx=x-width/2+columnWidth*(col+.5);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    if(!shared){
+      ctx.font=`800 ${Math.min(12,header*.85)}px sans-serif`;
+      ctx.fillStyle=note.color;
+      ctx.fillText(col===0?"英":"德",cx,top+header/2);
+    }
+    for(let i=0;i<8;i++){
+      const cy=top+header+row*(i+.5);
+      const radius=Math.min(row*.34,columnWidth*.17);
+      const holeX=cx+columnWidth*.13;
+      ctx.font=`800 ${Math.min(13,row*.85,columnWidth*.36)}px sans-serif`;
+      ctx.fillStyle="#e5f5ff";
+      ctx.fillText(String(i),cx-columnWidth*.27,cy);
+      const holes=i<6?[[pattern[i],radius,0]]:[
+        [pattern[2*i-6],radius*.8,-radius*.55],
+        [pattern[2*i-5],radius*.48,radius*.8]
+      ];
+      for(const [value,r,offset] of holes){
+        ctx.beginPath(); ctx.arc(holeX+offset,cy,r,0,Math.PI*2);
+        ctx.fillStyle=value==="1"?note.color:value==="h"?"#ffd96b":"#10243e";
+        ctx.fill(); ctx.strokeStyle="#bcd8e8"; ctx.lineWidth=.9; ctx.stroke();
+      }
+    }
+  });
+  ctx.restore();
+}
+
 function drawFallingGame(currentTick){
   const w=canvas.clientWidth;
   const h=canvas.clientHeight;
@@ -5618,8 +5957,8 @@ function drawFallingGame(currentTick){
   ctx.clearRect(0,0,w,h);
 
   const background=ctx.createLinearGradient(0,0,0,h);
-  background.addColorStop(0,"#10284b");
-  background.addColorStop(1,"#07152d");
+  background.addColorStop(0,"#29466b");
+  background.addColorStop(1,"#172d4c");
   ctx.fillStyle=background;
   ctx.fillRect(0,0,w,h);
 
@@ -5713,6 +6052,63 @@ function drawFallingGame(currentTick){
       ctx.shadowBlur=0;
     }
 
+    // 拍點提示跟隨樂譜時間，讓圓環在起音瞬間收合到判定圈。
+    const cue=state.song.events.find(ev=>ev.noteId===note.id &&
+      ev.startTick>=currentTick && ev.startTick-currentTick<=TPQN*.8);
+    if(cue){
+      const remaining=Math.max(0,(cue.startTick-currentTick)/(TPQN*.8));
+      const radius=targetR+3+remaining*Math.min(40,targetR*1.45);
+      ctx.save();
+      ctx.globalAlpha=.55+.45*(1-remaining);
+      ctx.strokeStyle="#fff4ce";
+      ctx.shadowColor=note.color;
+      ctx.shadowBlur=10;
+      ctx.lineWidth=2+3*(1-remaining);
+      ctx.beginPath();
+      ctx.arc(0,0,radius,0,Math.PI*2);
+      ctx.stroke();
+      // 四個刻度一起靠近判定圈，收合時即為起音拍點。
+      for(let i=0;i<4;i++){
+        const angle=i*Math.PI/2;
+        ctx.beginPath();
+        ctx.arc(0,0,radius+2,angle-.12,angle+.12);
+        ctx.lineWidth=4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(activeEvent){
+      const impact=(currentTick-activeEvent.startTick)/(TPQN*.35);
+      if(impact>=0 && impact<1){
+        ctx.save();
+        ctx.globalAlpha=1-impact;
+        ctx.strokeStyle="#fff3cb";
+        ctx.shadowColor=note.color;
+        ctx.shadowBlur=14;
+        ctx.lineWidth=4*(1-impact)+1;
+        ctx.beginPath();
+        ctx.arc(0,0,targetR+4+impact*22,0,Math.PI*2);
+        ctx.stroke();
+        ctx.globalAlpha=(1-impact)*.24;
+        ctx.fillStyle=note.color;
+        ctx.beginPath();
+        ctx.arc(0,0,targetR,0,Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha=(1-impact)*.65;
+        ctx.strokeStyle=note.color;
+        ctx.lineWidth=3;
+        for(let i=0;i<8;i++){
+          const angle=i*Math.PI/4;
+          const inner=targetR+5+impact*16, outer=inner+7*(1-impact);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle)*inner,Math.sin(angle)*inner);
+          ctx.lineTo(Math.cos(angle)*outer,Math.sin(angle)*outer);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     if(arrival>0){
       const p=1-arrival;
       ctx.globalAlpha=arrival*.65;
@@ -5770,6 +6166,13 @@ function drawFallingGame(currentTick){
   ctx.textAlign="left";
   ctx.textBaseline="bottom";
   ctx.fillText("判定線",12,receiverY-8);
+
+  const laneWidth=Math.min(76,(w-Math.min(140,w*.12))/Math.max(1,selected.length-1)-4);
+  const fingerTop=receiverY+targetR+5;
+  selected.forEach((note,index)=>{
+    drawReceiverFingering(getTrackX(index,selected.length,w),fingerTop,
+      laneWidth,h-fingerTop-4,note);
+  });
 
   ctx.save();
   ctx.beginPath();
@@ -5943,6 +6346,11 @@ function drawGame(currentTick){
   const sx = spawnX();
 
   ctx.clearRect(0,0,w,h);
+  const background=ctx.createLinearGradient(0,0,0,h);
+  background.addColorStop(0,"#29466b");
+  background.addColorStop(1,"#172d4c");
+  ctx.fillStyle=background;
+  ctx.fillRect(0,0,w,h);
 
   // 背景星點
   ctx.save();
@@ -5971,12 +6379,17 @@ function drawGame(currentTick){
     g.addColorStop(.6,note.color+"55");
     g.addColorStop(1,"rgba(255,255,255,.02)");
     ctx.strokeStyle=g;
-    ctx.lineWidth=4;
+    ctx.lineWidth=12;
+    ctx.globalAlpha=.18;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=5;
+    ctx.shadowBlur=16;
     ctx.beginPath();
     ctx.moveTo(rx+26,y);
     ctx.lineTo(w-14,y);
+    ctx.stroke();
+    ctx.globalAlpha=1;
+    ctx.lineWidth=4;
+    ctx.shadowBlur=7;
     ctx.stroke();
     ctx.shadowBlur=0;
 
@@ -5999,6 +6412,24 @@ function drawGame(currentTick){
 
     ctx.save();
     ctx.translate(rx,y);
+
+    const cue=state.song.events.find(ev=>ev.noteId===note.id &&
+      ev.startTick>=currentTick && ev.startTick-currentTick<=TPQN*.8);
+    const impact=feedback.activeEvent ? (currentTick-feedback.activeEvent.startTick)/(TPQN*.35) : -1;
+    if(cue || (impact>=0 && impact<1)){
+      const remaining=cue ? (cue.startTick-currentTick)/(TPQN*.8) : 0;
+      const radius=cue ? 37+remaining*32 : 37+impact*24;
+      ctx.save();
+      ctx.globalAlpha=cue ? .55+.45*(1-remaining) : 1-impact;
+      ctx.strokeStyle="#fff4ce"; ctx.shadowColor=note.color; ctx.shadowBlur=14;
+      ctx.lineWidth=cue ? 2+3*(1-remaining) : 4*(1-impact)+1;
+      ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.stroke();
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        ctx.beginPath(); ctx.arc(0,0,radius+2,a-.12,a+.12); ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // 接收器固定外觀：沒有預告性亮光
     const receiverGrad = ctx.createRadialGradient(-7,-9,4,0,0,34);
