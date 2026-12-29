@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.57｜低八度導唱版</title>
+<meta name="theme-color" content="#fff1d9">
+<title>直笛音高挑戰 V5.58｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2394,6 +2394,78 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 #setupScreen[data-library-step="settings"] .segment-status,
 #setupScreen[data-library-step="settings"] .segment-range{font-size:clamp(18px,2.2vw,26px);font-weight:800;color:var(--text)}
 #setupScreen[data-library-step="settings"] .segment-range select{font-size:22px;min-height:48px}
+.mode-icon svg{width:1.65em;height:1.65em;vertical-align:middle}.title-row::after{content:"✿  ˚  ♫";color:#a57990;font-size:24px;letter-spacing:4px;align-self:center;opacity:.8;pointer-events:none}@media(max-width:700px){.title-row::after{display:none}}
+.follow-score{background:#fff5e6}
+.follow-score .follow-active,.follow-score .follow-active path{fill:#ad496a!important}
+.score-beat-ring{stroke:#b95575;stroke-width:3}
+</style>
+<style>
+/* 日系手繪主題 */
+:root{--text:#453e50;--muted:#665c70;--accent:#397f79;--good:#297767;--warn:#976019;--bad:#b54459;--panel:#fffaf0;--panel2:#f7e9e4}
+html,body{
+  color:var(--text);
+  background:
+    radial-gradient(circle at 12% 18%,#e7a9b9 1px,transparent 2px) 0 0/31px 31px,
+    radial-gradient(circle at 75% 30%,#a9cfc5 1px,transparent 2px) 0 0/43px 43px,
+    radial-gradient(ellipse at 8% 8%,#f7d5df,transparent 38%),
+    radial-gradient(ellipse at 92% 80%,#cfe7dc,transparent 42%),
+    linear-gradient(145deg,#fff1d9,#f5e3ed 52%,#dcece8);
+}
+.setup-card,.panel,.panel:first-child,.panel:nth-child(2),.result-report,.score-dialog{
+  background:#fffaf0;color:var(--text);border:2px solid #b79b9b;
+  box-shadow:3px 5px 0 #b99da54d,0 12px 28px #73566020;
+}
+.setup-card{background-image:repeating-linear-gradient(0deg,#bfa6810b 0 1px,transparent 1px 5px);border-radius:26px 22px 28px 23px}
+.title-row{position:relative}
+.title-row h1{color:#493d53;font-family:"Yu Gothic UI","Microsoft JhengHei",sans-serif;font-weight:900;text-shadow:none!important}
+.title-row h1 svg{width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:.08em}
+.subtitle,.info-label,.song-card-meta,.library-status,.selected-meta,.result-eyebrow,.result-song-name,
+.practice-mode-button small,.teacher-settings summary,.check-row,.option-row label{color:var(--muted)}
+h1,.panel h2,.selection-header h2,.hud-title,.info-value,.result-header h2,.song-card-title,
+.student-label,.student-settings .speed-option-row>label,.practice-mode-button strong{color:var(--text)}
+.badge{background:#fce3a9;border:1.5px solid #c39a5e;color:#634921;box-shadow:2px 2px 0 #d4b77a66}
+.practice-mode-button,.practice-mode-button.active,.song-card,.song-card:nth-child(n),
+.student-buttons button,.library-control,.guide-mode-select,.info-item,.stat,.stat:nth-of-type(n),
+.segment-controls,.result-grade-card,.result-note-row,.selected-meta{
+  color:var(--text);background:#fff5e8;border:1.5px solid #c7aaa4;box-shadow:2px 3px 0 #c7aaa43b;
+}
+.practice-mode-button:nth-child(2),.song-card:nth-child(3n+2){background:#e7f1e7}
+.song-card:nth-child(3n){background:#f0e8f6}
+.practice-mode-button.active,.song-card.selected,.student-buttons button[aria-pressed="true"],
+.hud .game-mode-controls button[aria-pressed="true"]{
+  background:#d5ebe1;color:#305e54;border-color:#62978a;box-shadow:2px 3px 0 #62978a55;
+}
+.song-card:hover{border-color:#699888}
+.song-card::before{color:#a885a32b}
+.song-mini-tag{background:#eadbe9;color:#594c65}
+.library-control,.number-input{background:#fffdf7;color:var(--text)}
+.library-control::placeholder{color:#776c7b}
+.google-library-hint,.library-status.success,.library-status.error,.library-empty,
+.library-status.success,.library-status.error,.icon-button{background:#f3e9df!important;border-color:#c8afa4!important;color:var(--muted)!important}
+.library-status.success{color:var(--good)!important}.library-status.error{color:var(--bad)!important}
+.song-select-button,.primary,#setupScoreBtn,.result-back-button,#backToLibraryBtn,
+.segment-dialog-actions button,#segmentPickBtn,#segmentCancel,.setup-actions .primary{
+  color:#fff;background:#487e74;border:1.5px solid #38655d;box-shadow:2px 3px 0 #315a53;
+}
+.hud,.bottom-bar,.setup-actions,.game-area{background:#f4e6d8!important;border-color:#c7aaa4!important;color:var(--text)}
+html.setup-mode body .setup-actions{background:#fff5e7!important;border-color:#c7aaa4!important;box-shadow:0 4px 12px #8b6d6420}
+.hud .game-mode-controls button,.secondary,.speed-step-button,.hud button,.setup-actions .secondary{
+  background:#fff4e5;color:#514657;border:1.5px solid #ba9b98;box-shadow:1px 2px 0 #ba9b9855;
+}
+.hud .game-mode-controls button[aria-pressed="true"]{background:#d5ebe1;color:#305e54;border-color:#62978a}
+.bottom-bar .meter-box,.bottom-bar .detected-box,.bottom-bar .tip-box,.hud .live-feedback,
+.result-main-score,.result-advice,.result-score-summary{background:#fff5e8;color:var(--text);border-color:#c7aaa4}
+.bottom-bar .meter-box *,.bottom-bar .detected-box *,.bottom-bar .tip-box *{color:var(--muted)}
+.score-notation{background:#fffdf6;color:#453e50}
+#setupScreen[data-library-step="settings"] .segment-controls{background:#e7f1e7;border-color:#80a99a}
+#setupScreen[data-library-step="settings"] .segment-controls .check-row{color:var(--text)}
+.game-guide-volume span{color:var(--text)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#91648f}
+
+.mode-icon svg{width:1.65em;height:1.65em;vertical-align:middle}.title-row::after{content:"✿  ˚  ♫";color:#a57990;font-size:24px;letter-spacing:4px;align-self:center;opacity:.8;pointer-events:none}@media(max-width:700px){.title-row::after{display:none}}
+.follow-score{background:#fff5e6}
+.follow-score .follow-active,.follow-score .follow-active path{fill:#ad496a!important}
+.score-beat-ring{stroke:#b95575;stroke-width:3}
 </style>
 </head>
 <body class="setup-mode">
@@ -2405,19 +2477,19 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.57</h1>
+        <h1><svg viewBox="0 0 48 48" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M23 3C34 2 44 11 44 23S36 44 24 45 4 37 3 25 10 4 23 3Z" fill="#f3c2cf" stroke="#856578" stroke-width="2"/><path d="M18 31V15l17-4v16M18 19l17-4" fill="none" stroke="#59475e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="14" cy="32" rx="5" ry="3.5" transform="rotate(-20 14 32)" fill="#59475e"/><ellipse cx="31" cy="28" rx="5" ry="3.5" transform="rotate(-20 31 28)" fill="#59475e"/></svg>直笛音高挑戰</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
-      <div class="badge">🎯 拍點起音判定</div>
+      <div class="badge">✦ 拍點起音判定</div>
     </div>
 
     <div class="practice-mode-switch" role="tablist" aria-label="練習模式">
       <button id="libraryModeBtn" class="practice-mode-button active" type="button" role="tab" aria-selected="true">
-        <span class="mode-icon">🎼</span>
+        <span class="mode-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11Q15 7 24 14Q34 7 43 11L42 37Q33 34 24 40Q15 34 6 37Z" fill="#fff8e8" stroke="#75637a" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 14v25M11 18l9 2m-9 4 9 2m9-6 9-2m-9 8 9-2" fill="none" stroke="#ac8396" stroke-width="2" stroke-linecap="round"/></svg></span>
         <span><strong>曲目練習</strong><small>從 Google 試算表曲目庫選歌</small></span>
       </button>
       <button id="randomModeBtn" class="practice-mode-button" type="button" role="tab" aria-selected="false">
-        <span class="mode-icon">🎲</span>
+        <span class="mode-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14 42 35 24 45 5 34 5 14Z" fill="#f6d6a4" stroke="#75637a" stroke-width="2.5" stroke-linejoin="round"/><path d="m5 14 19 11 19-11M24 25v20" fill="none" stroke="#75637a" stroke-width="2"/><g fill="#75637a"><circle cx="24" cy="14" r="2.5"/><circle cx="13" cy="24" r="2.3"/><circle cx="18" cy="33" r="2.3"/><circle cx="34" cy="29" r="2.5"/></g></svg></span>
         <span><strong>指法隨機練習</strong><small>自由選音，系統隨機出題</small></span>
       </button>
     </div>
@@ -4328,11 +4400,16 @@ function updateFollowScore(tick){
   for(const item of followNotes){
     const delta=item.event.startTick-tick;
     const cue=delta>0 && delta<=TPQN*.8;
+    const elapsed=-delta;
+    const duration=item.event.durationTick;
+    const holding=duration>TPQN && elapsed>=0 && elapsed<duration;
+    const beatPhase=holding ? (elapsed%TPQN)/TPQN : 0;
+    const pulse=holding ? Math.max(0,1-beatPhase/.38) : 0;
     const impact=delta<=0 && delta> -TPQN*.35;
     item.head.classList.toggle("score-beat-cue",cue);
     item.head.classList.toggle("score-beat-impact",impact);
     let ring=item.ring;
-    if((cue || impact) && !ring){
+    if((cue || impact || holding) && !ring){
       const parent=item.head.parentNode;
       if(!parent) continue;
       const box=item.head.getBBox();
@@ -4346,13 +4423,13 @@ function updateFollowScore(tick){
       item.ring=ring;
     }
     if(ring){
-      ring.style.display=cue || impact?"":"none";
-      if(cue || impact){
+      ring.style.display=cue || impact || holding?"":"none";
+      if(cue || impact || holding){
         const box=item.head.getBBox();
-        const spread=cue?delta/(TPQN*.8)*12:4+(-delta/(TPQN*.35))*12;
+        const spread=cue?delta/(TPQN*.8)*12:holding?4+(1-pulse)*5:4+(-delta/(TPQN*.35))*12;
         ring.setAttribute("rx",String(box.width/2+3+spread));
         ring.setAttribute("ry",String(box.height/2+3+spread));
-        ring.setAttribute("opacity",String(cue ? .85 : Math.max(0,1+delta/(TPQN*.35))));
+        ring.setAttribute("opacity",String(cue ? .85 : holding ? .18+.82*pulse : Math.max(0,1+delta/(TPQN*.35))));
       }
     }
   }
@@ -5990,6 +6067,48 @@ function drawReceiverFingering(x,top,width,height,note){
   ctx.restore();
 }
 
+function drawPaperStage(w,h){
+  const paper=ctx.createLinearGradient(0,0,0,h);
+  paper.addColorStop(0,"#fff3dc");
+  paper.addColorStop(.55,"#f8e7e4");
+  paper.addColorStop(1,"#e4eee5");
+  ctx.fillStyle=paper;
+  ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.strokeStyle="#997c7920";
+  ctx.lineWidth=1;
+  for(let y=18;y<h;y+=26){
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(w,y);
+    ctx.stroke();
+  }
+  // 小花與星點像畫在紙上的裝飾，固定位置避免閃動。
+  for(let i=0;i<Math.floor(w*h/18000);i++){
+    const x=18+(i*137)%Math.max(1,w-36);
+    const y=18+(i*97)%Math.max(1,h-36);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((i%5)*.2);
+    ctx.strokeStyle=i%2?"#a9768a66":"#69958b66";
+    ctx.lineWidth=1.4;
+    if(i%3===0){
+      for(let petal=0;petal<5;petal++){
+        const a=petal*Math.PI*2/5;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(a)*4,Math.sin(a)*4,2.8,2.8,0,0,Math.PI*2);
+        ctx.stroke();
+      }
+    }else{
+      ctx.beginPath();
+      ctx.moveTo(0,-5);ctx.lineTo(1.5,-1.5);ctx.lineTo(5,0);
+      ctx.lineTo(1.5,1.5);ctx.lineTo(0,5);ctx.lineTo(-1.5,1.5);
+      ctx.lineTo(-5,0);ctx.lineTo(-1.5,-1.5);ctx.closePath();ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
 function drawFallingGame(currentTick){
   const w=canvas.clientWidth;
   const h=canvas.clientHeight;
@@ -6002,23 +6121,9 @@ function drawFallingGame(currentTick){
 
   ctx.clearRect(0,0,w,h);
 
-  const background=ctx.createLinearGradient(0,0,0,h);
-  background.addColorStop(0,"#29466b");
-  background.addColorStop(1,"#172d4c");
-  ctx.fillStyle=background;
-  ctx.fillRect(0,0,w,h);
+  drawPaperStage(w,h);
 
-  ctx.save();
-  ctx.globalAlpha=.22;
-  for(let i=0;i<58;i++){
-    const x=(i*149)%w;
-    const y=(i*83)%Math.max(1,receiverY);
-    ctx.fillStyle="#fff";
-    ctx.beginPath();
-    ctx.arc(x,y,(i%3)*.45+.6,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
+
 
   selected.forEach((note,index)=>{
     const topPoint=getFallingTrackPoint(index,selected.length,w,receiverY,-90);
@@ -6040,7 +6145,7 @@ function drawFallingGame(currentTick){
     ctx.strokeStyle=note.color;
     ctx.lineWidth=22;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=18;
+    ctx.shadowBlur=2;
     ctx.beginPath();
     ctx.moveTo(topPoint.x,-90);
     ctx.lineTo(bottomPoint.x,receiverY);
@@ -6053,9 +6158,16 @@ function drawFallingGame(currentTick){
     ctx.moveTo(topPoint.x,-90);
     ctx.lineTo(bottomPoint.x,receiverY);
     ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.globalAlpha=.55;
+    ctx.strokeStyle="#735c70";
+    ctx.lineWidth=1.2;
+    ctx.setLineDash([3,8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
 
-    ctx.fillStyle=note.color;
+    ctx.fillStyle="#55465b";
     ctx.font='1000 14px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
     ctx.textAlign="center";
     ctx.textBaseline="top";
@@ -6198,16 +6310,16 @@ function drawFallingGame(currentTick){
     ctx.restore();
   });
 
-  ctx.strokeStyle="rgba(255,255,255,.92)";
+  ctx.strokeStyle="#805b70";
   ctx.lineWidth=3;
-  ctx.shadowColor="#fff";
+  ctx.shadowColor="#f8d4b2";
   ctx.shadowBlur=12;
   ctx.beginPath();
   ctx.moveTo(0,receiverY);
   ctx.lineTo(w,receiverY);
   ctx.stroke();
   ctx.shadowBlur=0;
-  ctx.fillStyle="rgba(255,255,255,.82)";
+  ctx.fillStyle="#694e62";
   ctx.font='900 12px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
   ctx.textAlign="left";
   ctx.textBaseline="bottom";
@@ -6271,7 +6383,7 @@ function drawFallingGame(currentTick){
     orbGrad.addColorStop(1,"#172544");
     ctx.fillStyle=orbGrad;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=18;
+    ctx.shadowBlur=5;
     ctx.beginPath();
     ctx.arc(x,y,r,0,Math.PI*2);
     ctx.fill();
@@ -6392,24 +6504,10 @@ function drawGame(currentTick){
   const sx = spawnX();
 
   ctx.clearRect(0,0,w,h);
-  const background=ctx.createLinearGradient(0,0,0,h);
-  background.addColorStop(0,"#29466b");
-  background.addColorStop(1,"#172d4c");
-  ctx.fillStyle=background;
-  ctx.fillRect(0,0,w,h);
+  drawPaperStage(w,h);
 
   // 背景星點
-  ctx.save();
-  ctx.globalAlpha = .28;
-  for(let i=0;i<58;i++){
-    const x=(i*149)%w;
-    const y=(i*83)%h;
-    ctx.fillStyle="#fff";
-    ctx.beginPath();
-    ctx.arc(x,y,(i%3)*.45+.6,0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
+
 
   const selected = getSelectedNotes();
   const now = performance.now();
@@ -6428,16 +6526,23 @@ function drawGame(currentTick){
     ctx.lineWidth=12;
     ctx.globalAlpha=.18;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=16;
+    ctx.shadowBlur=2;
     ctx.beginPath();
     ctx.moveTo(rx+26,y);
     ctx.lineTo(w-14,y);
     ctx.stroke();
     ctx.globalAlpha=1;
     ctx.lineWidth=4;
-    ctx.shadowBlur=7;
+    ctx.shadowBlur=2;
     ctx.stroke();
     ctx.shadowBlur=0;
+    ctx.save();
+    ctx.globalAlpha=.55;
+    ctx.strokeStyle="#735c70";
+    ctx.lineWidth=1.2;
+    ctx.setLineDash([3,8]);
+    ctx.stroke();
+    ctx.restore();
 
     // 左側唱名標籤
     ctx.fillStyle="rgba(5,14,32,.9)";
@@ -6507,7 +6612,7 @@ function drawGame(currentTick){
 
       ctx.fillStyle=activeCore;
       ctx.shadowColor=note.color;
-      ctx.shadowBlur=18;
+      ctx.shadowBlur=5;
       ctx.beginPath();
       ctx.arc(0,0,22,0,Math.PI*2);
       ctx.fill();
@@ -6743,7 +6848,7 @@ function drawGame(currentTick){
 
     ctx.fillStyle=orbGrad;
     ctx.shadowColor=note.color;
-    ctx.shadowBlur=18;
+    ctx.shadowBlur=5;
     ctx.beginPath();
     ctx.arc(x,y,r,0,Math.PI*2);
     ctx.fill();
