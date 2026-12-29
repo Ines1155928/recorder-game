@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.41｜延音標示修正版</title>
+<title>直笛音高挑戰 V5.42｜可拖曳節拍器版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2171,6 +2171,8 @@ body:not(.setup-mode) > .setup-actions{
 .follow-beat-light{width:22px;height:22px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
 .follow-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 10px #ffc94d}
 .game-instruments{position:absolute;top:12px;right:12px;z-index:3;width:clamp(112px,13vw,180px);display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px;background:rgba(24,53,75,.94);color:#fff;border:2px solid #42647c;border-radius:16px;box-shadow:0 3px 12px #10243e55}
+.instrument-handle{display:flex;align-items:center;justify-content:center;min-height:30px;background:#315b73;border:1px solid #7192a6;border-radius:9px;font-size:13px;font-weight:800;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.game-instruments.dragging .instrument-handle{cursor:grabbing}
 .follow-score{scroll-padding-top:12px}
 .visual-beat-lights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;gap:10px;padding:10px 4px;background:#214d69;border-radius:14px}
 .visual-beat-light{width:clamp(30px,3.6vw,54px);aspect-ratio:1;border-radius:50%;background:#52748a;border:3px solid #8ba6b7}
@@ -2221,7 +2223,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.41</h1>
+        <h1>🎵 直笛音高挑戰 V5.42</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2492,7 +2494,8 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
     <div id="followScore" class="follow-score" hidden>
       <div id="followNotation" class="score-notation"></div>
     </div>
-    <aside class="game-instruments">
+    <aside id="gameInstruments" class="game-instruments">
+      <div id="instrumentHandle" class="instrument-handle" title="拖曳移動節拍器">⠿ 拖曳移動</div>
       <div id="visualBeatLights" class="visual-beat-lights" role="img" aria-label="視覺節拍器"></div>
       <div class="game-speed-stat">
         <span class="stat-label">速度</span>
@@ -2775,6 +2778,36 @@ let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=
 let scoreLibraryPromise=null;
 const followScore=$("followScore"), followNotation=$("followNotation");
 const visualBeatLights=$("visualBeatLights"), guideVolume=$("guideVolume");
+const gameInstruments=$("gameInstruments"), instrumentHandle=$("instrumentHandle");
+let instrumentDrag=null;
+instrumentHandle.addEventListener("pointerdown",event=>{
+  if(!event.isPrimary || event.button!==0) return;
+  const box=gameInstruments.getBoundingClientRect();
+  instrumentDrag={id:event.pointerId,dx:event.clientX-box.left,dy:event.clientY-box.top};
+  instrumentHandle.setPointerCapture(event.pointerId);
+  gameInstruments.classList.add("dragging");
+  event.preventDefault();
+});
+instrumentHandle.addEventListener("pointermove",event=>{
+  if(!instrumentDrag || event.pointerId!==instrumentDrag.id) return;
+  const area=gameInstruments.parentElement.getBoundingClientRect();
+  const x=Math.max(0,Math.min(area.width-gameInstruments.offsetWidth,event.clientX-area.left-instrumentDrag.dx));
+  const y=Math.max(0,Math.min(area.height-gameInstruments.offsetHeight,event.clientY-area.top-instrumentDrag.dy));
+  gameInstruments.style.right="auto";
+  gameInstruments.style.left=x+"px";
+  gameInstruments.style.top=y+"px";
+});
+instrumentHandle.addEventListener("lostpointercapture",()=>{
+  instrumentDrag=null;
+  gameInstruments.classList.remove("dragging");
+});
+addEventListener("resize",()=>{
+  if(!gameInstruments.style.left) return;
+  const area=gameInstruments.parentElement;
+  if(!area.clientWidth) return;
+  gameInstruments.style.left=Math.max(0,Math.min(area.clientWidth-gameInstruments.offsetWidth,parseFloat(gameInstruments.style.left)))+"px";
+  gameInstruments.style.top=Math.max(0,Math.min(area.clientHeight-gameInstruments.offsetHeight,parseFloat(gameInstruments.style.top)))+"px";
+});
 const guideVolumeValue=$("guideVolumeValue");
 let visualBeatCount=0;
 let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
