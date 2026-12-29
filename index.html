@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.45｜柔和導唱版</title>
+<title>直笛音高挑戰 V5.46｜導唱連貫版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.45</h1>
+        <h1>🎵 直笛音高挑戰 V5.46</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -5225,14 +5225,14 @@ function playClick(accent=false){
 
   const osc = ac.createOscillator();
   const gain = ac.createGain();
-  osc.type = "sine";
-  osc.frequency.value = accent ? 440 : 330;
+  osc.type = "square";
+  osc.frequency.value = accent ? 1450 : 980;
 
-  const peak = accent ? 0.12 : 0.08;
+  const peak = accent ? 0.32 : 0.22;
   const now = ac.currentTime;
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(peak, now + 0.018);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
 
   osc.connect(gain).connect(ac.destination);
   osc.start(now);
@@ -5266,8 +5266,8 @@ function stopGuideVoice(){
       voice.envelope.gain.cancelScheduledValues(now);
       voice.envelope.gain.setValueAtTime(level,now);
     }
-    voice.envelope.gain.exponentialRampToValueAtTime(.0001,now+.045);
-    voice.oscillators.forEach(osc=>osc.stop(now+.05));
+    voice.envelope.gain.exponentialRampToValueAtTime(.0001,now+.025);
+    voice.oscillators.forEach(osc=>osc.stop(now+.03));
   }catch(_error){}
 }
 
@@ -5289,16 +5289,16 @@ function playGuideTone(noteId,sustain=false){
   const gain=ac.createGain();
   const envelope=ac.createGain();
   const now=ac.currentTime;
-  const peak=.30;
+  const peak=.25;
   const frequency=note.freq*Math.pow(2,state.guideOctave+state.guideTuning/1200);
 
-  // 基音延續長音，木槌泛音在音頭後快速衰減。
+  // 維持平穩基音，減少每次換音的音量起伏。
   mainOsc.type="sine";
   mainOsc.frequency.setValueAtTime(frequency,now);
   mainGain.gain.setValueAtTime(1,now);
-  mainGain.gain.setTargetAtTime(.23,now,.285);
+  mainGain.gain.setTargetAtTime(.9,now,.08);
   envelope.gain.setValueAtTime(.0001,now);
-  envelope.gain.exponentialRampToValueAtTime(peak,now+.06);
+  envelope.gain.exponentialRampToValueAtTime(peak,now+.015);
   gain.gain.setValueAtTime(Math.max(.0001,state.guideVolume),now);
 
   const oscillators=[mainOsc];
