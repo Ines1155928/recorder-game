@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.38｜低八度導唱版</title>
+<title>直笛音高挑戰 V5.39｜遊戲畫面調整版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2170,9 +2170,17 @@ body:not(.setup-mode) > .setup-actions{
 .follow-beat-lights{display:flex;align-items:center;gap:9px;flex-shrink:0}
 .follow-beat-light{width:22px;height:22px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
 .follow-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 10px #ffc94d}
-.hud .visual-beat-lights{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:8px;background:#214d69}
-.visual-beat-light{width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:#52748a;border:2px solid #8ba6b7}
+.game-instruments{flex:0 0 clamp(124px,15vw,210px);display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 10px;background:#18354b;color:#fff;border-left:2px solid #42647c;overflow:auto}
+.visual-beat-lights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;gap:10px;padding:10px 4px;background:#214d69;border-radius:14px}
+.visual-beat-light{width:clamp(30px,3.6vw,54px);aspect-ratio:1;border-radius:50%;background:#52748a;border:3px solid #8ba6b7}
+.visual-beat-light:only-child,.visual-beat-light:last-child:nth-child(odd){grid-column:1 / -1}
 .visual-beat-light.lit{background:#ffe077;border-color:#fff2b0;box-shadow:0 0 9px #ffc94d}
+.game-instruments .game-speed-stat{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;background:#214d69;border-radius:14px;padding:8px 4px}
+.game-instruments .game-speed-control{display:flex;align-items:center;justify-content:center;gap:3px}
+.game-instruments .game-speed-button{min-width:30px;padding:4px;min-height:34px}
+.game-instruments .game-speed-button{border:2px solid #8ba6b7;border-radius:9px;color:#214d69;background:#edf7fb;font-size:21px}
+.game-instruments .game-speed-button:disabled{opacity:.45}
+.game-instruments .stat-value{color:#fff}
 .follow-score .follow-active,.follow-score .follow-active path{fill:#e46b12 !important}
 #gameScreen[data-visual-mode="score"] #gameCanvas,
 #gameScreen[data-visual-mode="score"] .center-message{display:none}
@@ -2212,7 +2220,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.38</h1>
+        <h1>🎵 直笛音高挑戰 V5.39</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2449,14 +2457,6 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       <div id="hudTitle" class="hud-title">直笛音高挑戰</div>
       <div id="hudSub" class="hud-sub">—</div>
     </div>
-    <div class="stat game-speed-stat">
-      <span class="stat-label">速度</span>
-      <div class="game-speed-control">
-        <button id="gameSpeedDown" class="game-speed-button" type="button" aria-label="遊戲速度減慢 2">－</button>
-        <span id="hudBpm" class="stat-value">80</span>
-        <button id="gameSpeedUp" class="game-speed-button" type="button" aria-label="遊戲速度加快 2">＋</button>
-      </div>
-    </div>
     <div id="gameVisualControls" class="stat game-mode-controls" role="group" aria-label="遊戲呈現">
       <span class="stat-label" aria-hidden="true">遊戲呈現</span>
       <button type="button" data-visual-mode="horizontal" aria-pressed="false">橫向</button>
@@ -2471,7 +2471,6 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
     </div>
     <div class="stat"><span class="stat-label">進度</span><span id="progressText" class="stat-value">0%</span></div>
     <div class="stat"><span class="stat-label">分數</span><span id="scoreText" class="stat-value">0</span></div>
-    <div id="visualBeatLights" class="stat visual-beat-lights" role="img" aria-label="視覺節拍器"></div>
 
     <div id="liveFeedback" class="live-feedback grade-ready" aria-live="polite" aria-label="即時判定">
       <div class="live-feedback-main">
@@ -2490,11 +2489,19 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
   <div class="game-area">
     <canvas id="gameCanvas"></canvas>
     <div id="followScore" class="follow-score" hidden>
-      <div class="follow-status" aria-live="off">
-        <span id="followStatusText">準備跟奏</span>
-      </div>
       <div id="followNotation" class="score-notation"></div>
     </div>
+    <aside class="game-instruments">
+      <div id="visualBeatLights" class="visual-beat-lights" role="img" aria-label="視覺節拍器"></div>
+      <div class="game-speed-stat">
+        <span class="stat-label">速度</span>
+        <div class="game-speed-control">
+          <button id="gameSpeedDown" class="game-speed-button" type="button" aria-label="遊戲速度減慢 2">－</button>
+          <span id="hudBpm" class="stat-value">80</span>
+          <button id="gameSpeedUp" class="game-speed-button" type="button" aria-label="遊戲速度加快 2">＋</button>
+        </div>
+      </div>
+    </aside>
     <aside id="fingeringPanel" class="fingering-panel" aria-label="目前音符的英式與德式指法">
       <div class="fingering-title"><span>現在</span><strong id="fingeringNote" class="fingering-note">—</strong></div>
       <div id="fingeringColumns" class="fingering-columns">
@@ -2766,7 +2773,6 @@ const scoreTitle=$("scoreTitle");
 let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=scoreBtn;
 let scoreLibraryPromise=null;
 const followScore=$("followScore"), followNotation=$("followNotation");
-const followStatus=followScore.querySelector(".follow-status"), followStatusText=$("followStatusText");
 const visualBeatLights=$("visualBeatLights"), guideVolume=$("guideVolume");
 const guideVolumeValue=$("guideVolumeValue");
 let visualBeatCount=0;
@@ -3945,7 +3951,6 @@ function ensureFollowScore(){
   const offset=segment ? state.librarySong.measureStarts[segment.start-1] : 0;
   followNotes=[]; followActive=null; followNext=null;
   followScore.scrollTop=0;
-  followStatusText.textContent="準備跟奏";
   renderScore(followNotation,xml,osmd=>{
     if(followXml!==xml || followSegment!==segmentKey) return;
     const events=state.song.events;
@@ -3987,16 +3992,16 @@ function updateFollowScore(tick){
   const changed=(current||next)!==(followActive||followNext);
   followActive=current; followNext=next;
   const shown=current||next;
-  followStatusText.textContent=shown
-    ? `${current?"現在":"準備"} · ${NOTE_BY_ID[shown.noteId].label} ${shown.measure?"｜第 "+shown.measure+" 小節":""}`
-    : "跟奏完成";
   if(changed && shown){
     const item=followNotes.find(n=>n.event===shown);
     if(item){
       const box=item.head.getBoundingClientRect(), area=followScore.getBoundingClientRect();
-      const statusHeight=followStatus.offsetHeight+16;
-      if(box.top<area.top+statusHeight || box.bottom>area.bottom-20){
-        followScore.scrollTop+=box.top-area.top-statusHeight-24;
+      const line=item.head.closest(".osmd-staffline");
+      const labels=followNotes.filter(n=>n.head.closest(".osmd-staffline")===line)
+        .flatMap(n=>n.labels.filter(el=>el.classList.contains("score-solfege")));
+      const labelTop=Math.min(box.top,...labels.map(el=>el.getBoundingClientRect().top));
+      if(labelTop<area.top+12 || box.bottom>area.bottom-20){
+        followScore.scrollTop+=labelTop-area.top-24;
       }
     }
   }
