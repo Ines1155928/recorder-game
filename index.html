@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.35｜英式指法修正版</title>
+<title>直笛音高挑戰 V5.36｜樂譜跟奏版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2161,6 +2161,16 @@ body:not(.setup-mode) > .setup-actions{
 .score-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .score-dialog-header h2{margin:0}
 .score-dialog .score-notation{max-height:none;min-height:0;flex:1}
+.game-area .fingering-panel{display:none}
+.game-area .center-message{right:0}
+.follow-score{flex:1;min-width:0;overflow:auto;padding:14px;background:#f4f8fb}
+.follow-score[hidden]{display:none}
+.follow-score .score-notation{max-height:none;overflow:visible}
+.follow-status{position:sticky;top:0;z-index:2;padding:10px 16px;background:#214d69;color:white;border-radius:12px;font-size:20px;font-weight:900}
+.follow-score .follow-active,.follow-score .follow-active path{fill:#e46b12 !important}
+.follow-score .follow-next,.follow-score .follow-next path{fill:#168aa0 !important}
+#gameScreen[data-visual-mode="score"] #gameCanvas,
+#gameScreen[data-visual-mode="score"] .center-message{display:none}
 .hud #scoreBtn{min-height:42px;padding:5px 10px;color:#fff;background:#315f82;border:3px solid #194765;border-radius:12px;font-weight:900}
 .hud #scoreBtn[hidden]{display:none}
 #gameScreen[data-visual-mode="horizontal"] .fingering-panel{border-left-color:#4e7493;border-top:3px solid var(--note-color)}
@@ -2197,7 +2207,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.35</h1>
+        <h1>🎵 直笛音高挑戰 V5.36</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2399,9 +2409,10 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
               <select id="visualModeSelect" class="guide-mode-select">
                 <option value="horizontal">橫向軌道</option>
                 <option value="falling" selected>發散式軌道</option>
+                <option value="score">樂譜跟奏</option>
               </select>
             </div>
-            <div class="option-help">發散式軌道會從下方判定點向上方展開，音符沿斜向軌道落下，方便辨認不同音高。</div>
+            <div class="option-help">樂譜跟奏會依節拍亮起音符與指法，並自動捲動到目前的小節。</div>
             <label class="check-row"><input id="metronomeToggle" type="checkbox" checked> 開啟節拍器提示音</label>
             <div class="judgement-hint">
               必須在拍點附近重新起音；提前一直吹住不算正確。同音連續出現時也要重新吐音，短倚音和主音分別計分，長音最後半拍仍可換氣。
@@ -2440,6 +2451,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       <span class="stat-label" aria-hidden="true">遊戲呈現</span>
       <button type="button" data-visual-mode="horizontal" aria-pressed="false">橫向</button>
       <button type="button" data-visual-mode="falling" aria-pressed="true">發散式</button>
+      <button type="button" data-visual-mode="score" aria-pressed="false">樂譜</button>
     </div>
     <div id="gameGuideControls" class="stat game-mode-controls" role="group" aria-label="旋律提示">
       <span class="stat-label" aria-hidden="true">旋律提示</span>
@@ -2466,6 +2478,10 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
 
   <div class="game-area">
     <canvas id="gameCanvas"></canvas>
+    <div id="followScore" class="follow-score" hidden>
+      <div class="follow-status" aria-live="off">準備跟奏</div>
+      <div id="followNotation" class="score-notation"></div>
+    </div>
     <aside id="fingeringPanel" class="fingering-panel" aria-label="目前音符的英式與德式指法">
       <div class="fingering-title"><span>現在</span><strong id="fingeringNote" class="fingering-note">—</strong></div>
       <div id="fingeringColumns" class="fingering-columns">
@@ -2735,6 +2751,9 @@ const scoreBtn=$("scoreBtn"), setupScoreBtn=$("setupScoreBtn"), scoreOverlay=$("
 const scoreTitle=$("scoreTitle");
 let setupScoreXml=null, gameScoreXml=null, scoreWasPaused=false, scoreReturnBtn=scoreBtn;
 let scoreLibraryPromise=null;
+const followScore=$("followScore"), followNotation=$("followNotation");
+const followStatus=followScore.querySelector(".follow-status");
+let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
 
 const resultOverlay=$("resultOverlay");
 const resultBackBtn=$("resultBackBtn");
@@ -2821,6 +2840,9 @@ backToLibraryBtn.addEventListener("click",()=>setLibraryStep("list"));
 
 function displayLoadedSong(song,preferredBpm=null){
   state.song=song;
+  visualModeSelect.querySelector('[value="score"]').disabled=!song.scoreXml;
+  gameVisualControls.querySelector('[data-visual-mode="score"]').disabled=!song.scoreXml;
+  if(!song.scoreXml && state.visualMode==="score") syncVisualMode("falling");
   state.selected=new Set(song.usedNotes);
 
   const bpm=Number(preferredBpm)||song.originalBpm||80;
@@ -3837,7 +3859,7 @@ function placeScoreFingerings(mount,osmd){
   }
 }
 
-async function renderScore(container,xmlText){
+async function renderScore(container,xmlText,onDraw=null){
   const mount=document.createElement("div");
   mount.textContent="樂譜載入中…";
   container.replaceChildren(mount);
@@ -3867,6 +3889,7 @@ async function renderScore(container,xmlText){
       osmd.render();
       placeScoreFingerings(mount,osmd);
       placeScoreSolfege(osmd);
+      if(onDraw) onDraw(osmd);
     };
     draw();
     let width=mount.clientWidth;
@@ -3880,6 +3903,77 @@ async function renderScore(container,xmlText){
     if(container===setupScore) setupScoreXml=null;
     if(container===gameScore) gameScoreXml=null;
     if(mount.isConnected) container.textContent="這份樂譜暫時無法預覽。";
+  }
+}
+
+function ensureFollowScore(){
+  const xml=state.song?.scoreXml;
+  const segment=state.song?.segmentRange;
+  const segmentKey=segment ? `${segment.start}-${segment.end}` : "";
+  if(!xml || (followXml===xml && followSegment===segmentKey)) return;
+  followXml=xml;
+  followSegment=segmentKey;
+  const offset=segment ? state.librarySong.measureStarts[segment.start-1] : 0;
+  followNotes=[]; followActive=null; followNext=null;
+  followScore.scrollTop=0;
+  followStatus.textContent="準備跟奏";
+  renderScore(followNotation,xml,osmd=>{
+    if(followXml!==xml || followSegment!==segmentKey) return;
+    const events=state.song.events;
+    followNotes=[];
+    followActive=null; followNext=null;
+    for(const note of scoreGraphicalNotes(osmd)){
+      const pitch=note.sourceNote?.Pitch;
+      const head=note.getNoteheadSVGs?.()[0] || note.getSVGGElement?.()?.querySelector(".vf-notehead");
+      const timestamp=note.sourceNote?.getAbsoluteTimestamp?.()?.RealValue;
+      if(!pitch || !head || !note.isVisible() || !Number.isFinite(timestamp)) continue;
+      const midi=Math.round(69+12*Math.log2(pitch.Frequency/440));
+      const tick=timestamp*4*TPQN-offset;
+      if(segment && (tick<0 || tick>=state.song.totalTicks)) continue;
+      const matches=events.filter(ev=>NOTE_BY_ID[ev.noteId]?.midi===midi);
+      const event=matches.reduce((best,ev)=>
+        !best || Math.abs(ev.startTick-tick)<Math.abs(best.startTick-tick) ? ev : best,null);
+      if(!event || (Math.abs(event.startTick-tick)>TPQN*.5 &&
+        !(event.tied && tick>=event.startTick && tick<event.startTick+event.durationTick))) continue;
+      const svg=head.ownerSVGElement;
+      const box=head.getBoundingClientRect(), svgBox=svg.getBoundingClientRect(), view=svg.viewBox.baseVal;
+      const x=(box.left+box.width/2-svgBox.left)*view.width/svgBox.width+view.x;
+      const labels=[...svg.querySelectorAll(".score-solfege,.score-fingering-row")]
+        .filter(el=>Math.abs(Number(el.getAttribute("x"))-x)<0.5);
+      followNotes.push({event,head,labels});
+    }
+  });
+}
+
+function updateFollowScore(tick){
+  const events=state.song?.events||[];
+  const current=events.find(ev=>tick>=ev.startTick && tick<ev.startTick+ev.durationTick)||null;
+  const next=events.find(ev=>ev.startTick>tick)||null;
+  if(current===followActive && next===followNext) return;
+  for(const item of followNotes){
+    item.head.classList.remove("follow-active","follow-next");
+    for(const label of item.labels) label.classList.remove("follow-active","follow-next");
+    const style=item.event===current?"follow-active":item.event===next?"follow-next":null;
+    if(style){
+      item.head.classList.add(style);
+      for(const label of item.labels) label.classList.add(style);
+    }
+  }
+  const changed=(current||next)!==(followActive||followNext);
+  followActive=current; followNext=next;
+  const shown=current||next;
+  followStatus.textContent=shown
+    ? `${current?"現在":"準備"} · ${NOTE_BY_ID[shown.noteId].label} ${shown.measure?"｜第 "+shown.measure+" 小節":""}`
+    : "跟奏完成";
+  if(changed && shown){
+    const item=followNotes.find(n=>n.event===shown);
+    if(item){
+      const box=item.head.getBoundingClientRect(), area=followScore.getBoundingClientRect();
+      const statusHeight=followStatus.offsetHeight+16;
+      if(box.top<area.top+statusHeight || box.bottom>area.bottom-20){
+        followScore.scrollTop+=box.top-area.top-statusHeight-24;
+      }
+    }
   }
 }
 
@@ -4152,16 +4246,21 @@ function syncGuideMode(value,fromGame=false){
 
 const VISUAL_MODES={
   horizontal:"橫向軌道",
-  falling:"發散式軌道"
+  falling:"發散式軌道",
+  score:"樂譜跟奏"
 };
 
 function syncVisualMode(value,fromGame=false){
   const mode=Object.prototype.hasOwnProperty.call(VISUAL_MODES,value)
     ? value
     : "falling";
+  if(mode==="score" && state.running && !state.song?.scoreXml) return syncVisualMode("falling",fromGame);
   const changed=state.visualMode!==mode;
   state.visualMode=mode;
   gameScreen.dataset.visualMode=mode;
+  followScore.hidden=mode!=="score";
+  if(mode==="score" && state.running) ensureFollowScore();
+  if(mode!=="score" && state.running) requestAnimationFrame(resizeCanvas);
   visualModeSelect.value=mode;
   gameVisualControls.querySelectorAll("button[data-visual-mode]").forEach(button=>{
     button.setAttribute("aria-pressed",String(button.dataset.visualMode===mode));
@@ -4338,6 +4437,8 @@ async function startGame(useMic){
   window.scrollTo(0,0);
   setupScreen.classList.remove("active");
   gameScreen.classList.add("active");
+  syncVisualMode(state.visualMode);
+  if(state.visualMode==="score") followScore.scrollTop=0;
 
   requestAnimationFrame(()=>{
     resizeCanvas();
@@ -4812,7 +4913,7 @@ function judgeSong(dt,currentTick){
       st.attackHit=true;
       st.attackOffsetTick=onsetTick-ev.startTick;
 
-      if(state.visualMode!=="falling"){
+      if(state.visualMode==="horizontal"){
         flashReceiver(ev.noteId);
         const receiver=visualReceiverPosition(ev.noteId);
         burst(receiver.x,receiver.y,NOTE_BY_ID[ev.noteId].color);
@@ -4830,7 +4931,7 @@ function judgeSong(dt,currentTick){
       st.correctTicks+=dt*(state.practiceBpm/60)*TPQN;
 
       const isLong=ev.durationTick>=TPQN*1.5;
-      if(isLong && state.visualMode!=="falling"){
+      if(isLong && state.visualMode==="horizontal"){
         st.holdParticleTimer=(st.holdParticleTimer||0)+dt;
 
         while(st.holdParticleTimer>=0.045){
@@ -5641,7 +5742,10 @@ function getReceiverFeedback(noteId,currentTick,now){
 }
 
 function drawGame(currentTick){
-  updateFingeringGuide(currentTick);
+  if(state.visualMode==="score"){
+    updateFollowScore(currentTick);
+    return;
+  }
   if(state.visualMode==="falling"){
     drawFallingGame(currentTick);
     return;
