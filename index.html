@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.48｜再練習版</title>
+<title>直笛音高挑戰 V5.49｜長音恆亮版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.48</h1>
+        <h1>🎵 直笛音高挑戰 V5.49</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -5695,14 +5695,17 @@ function drawFallingGame(currentTick){
       ctx.globalAlpha=1;
     }
 
-    if(activeEvent?.durationTick>=TPQN*1.5 && activeState?.attackHit){
-      const progress=Math.min(1,activeState.correctTicks/activeEvent.durationTick);
+    if(activeEvent?.durationTick>=TPQN*1.5){
+      ctx.save();
+      ctx.globalAlpha=1;
       ctx.strokeStyle=note.color;
       ctx.lineWidth=4;
-      ctx.lineCap="round";
+      ctx.shadowColor=note.color;
+      ctx.shadowBlur=16;
       ctx.beginPath();
-      ctx.arc(0,0,targetR+7,-Math.PI/2,-Math.PI/2+progress*Math.PI*2);
+      ctx.arc(0,0,targetR+7,0,Math.PI*2);
       ctx.stroke();
+      ctx.restore();
     }
 
     if(activeState?.attackHit && arrival>0){
