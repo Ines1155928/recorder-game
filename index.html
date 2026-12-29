@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.47｜音高偵測修正版</title>
+<title>直笛音高挑戰 V5.48｜再練習版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2222,7 +2222,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.47</h1>
+        <h1>🎵 直笛音高挑戰 V5.48</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2589,7 +2589,7 @@ html.setup-mode body.library-list-step .setup-actions{display:none !important}
     <div id="resultAdvice" class="result-advice"></div>
 
     <div class="result-actions">
-      <button id="resultRetryBtn" class="result-back-button" type="button" hidden>再練這一段</button>
+      <button id="resultRetryBtn" class="result-back-button" type="button">再練習一次</button>
       <button id="resultBackBtn" class="result-back-button" type="button">回到設定頁</button>
     </div>
   </section>
@@ -4473,8 +4473,8 @@ async function initMic(){
   state.micGate=state.micIsIPad?0.0024:0.0045;
 }
 
-async function startGame(useMic){
-  if(state.practiceMode==="random" && shuffleEachStart.checked){
+async function startGame(useMic,retry=false){
+  if(!retry && state.practiceMode==="random" && shuffleEachStart.checked){
     generateRandomPractice(false);
   }
 
@@ -4620,7 +4620,7 @@ resultBackBtn.addEventListener("click",()=>{
   resultOverlay.hidden=true;
   stopAndReturn();
 });
-resultRetryBtn.addEventListener("click",()=>startGame(!state.demoMode));
+resultRetryBtn.addEventListener("click",()=>startGame(!state.demoMode,true));
 
 function stopAndReturn(){
   resultOverlay.hidden=true;
@@ -5554,7 +5554,7 @@ function showResultReport(){
   const report=buildResultReport();
   renderResultReport(report);
   messageCard.classList.remove("show");
-  resultRetryBtn.hidden=!state.song.segmentRange;
+  resultRetryBtn.textContent=state.song.segmentRange?"再練習這一段":"再練習一次";
   resultOverlay.hidden=false;
 }
 
