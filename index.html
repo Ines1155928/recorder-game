@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.59｜日系手繪版</title>
+<title>直笛音高挑戰 V5.60｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2405,6 +2405,10 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 .result-grade-card.miss,.result-mini-grade.miss{background:#f1dbe3;color:#713449}
 .result-grade-card .result-grade-name,.result-grade-card .result-grade-percent,
 .result-grade-card .result-grade-count{color:inherit}
+#gameScreen[data-visual-mode="falling"] .game-instruments,
+#gameScreen[data-visual-mode="horizontal"] .game-instruments{top:12px;right:12px;bottom:auto}
+#gameScreen[data-visual-mode="score"] .game-instruments{top:auto;right:12px;bottom:12px}
+.follow-score{scroll-behavior:auto;overflow-anchor:none}
 </style>
 <style>
 /* 日系手繪主題 */
@@ -2480,6 +2484,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
 .result-grade-card.miss,.result-mini-grade.miss{background:#f1dbe3;color:#713449}
 .result-grade-card .result-grade-name,.result-grade-card .result-grade-percent,
 .result-grade-card .result-grade-count{color:inherit}
+#gameScreen[data-visual-mode="falling"] .game-instruments,
+#gameScreen[data-visual-mode="horizontal"] .game-instruments{top:12px;right:12px;bottom:auto}
+#gameScreen[data-visual-mode="score"] .game-instruments{top:auto;right:12px;bottom:12px}
+.follow-score{scroll-behavior:auto;overflow-anchor:none}
 </style>
 </head>
 <body class="setup-mode">
@@ -3134,6 +3142,7 @@ const guideOctave=$("guideOctave");
 const guideTuning=$("guideTuning"), guideTuningValue=$("guideTuningValue");
 let visualBeatCount=0;
 let followXml=null, followSegment=null, followNotes=[], followActive=null, followNext=null;
+let followTopLine=null;
 
 const resultOverlay=$("resultOverlay");
 const resultBackBtn=$("resultBackBtn");
@@ -4385,6 +4394,7 @@ function ensureFollowScore(){
   const offset=segment ? state.librarySong.measureStarts[segment.start-1] : 0;
   followNotes=[]; followActive=null; followNext=null;
   followScore.scrollTop=0;
+  followTopLine=null;
   renderScore(followNotation,xml,osmd=>{
     if(followXml!==xml || followSegment!==segmentKey) return;
     const events=state.song.events;
@@ -4470,7 +4480,8 @@ function updateFollowScore(tick){
       const labels=followNotes.filter(n=>n.head.closest(".osmd-staffline")===line)
         .flatMap(n=>n.labels.filter(el=>el.classList.contains("score-solfege")));
       const labelTop=Math.min(box.top,...labels.map(el=>el.getBoundingClientRect().top));
-      if(labelTop<area.top+12 || box.bottom>area.bottom-20){
+      if(line && line!==followTopLine){
+        followTopLine=line;
         followScore.scrollTop+=labelTop-area.top-24;
       }
     }
@@ -4761,6 +4772,9 @@ function syncVisualMode(value,fromGame=false){
   const changed=state.visualMode!==mode;
   state.visualMode=mode;
   gameScreen.dataset.visualMode=mode;
+  if(changed){
+    for(const property of ["left","top","right","bottom"]) gameInstruments.style.removeProperty(property);
+  }
   followScore.hidden=mode!=="score";
   if(mode==="score" && state.running) ensureFollowScore();
   if(mode!=="score" && state.running) requestAnimationFrame(resizeCanvas);
