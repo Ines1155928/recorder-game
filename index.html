@@ -3743,7 +3743,7 @@ function scoreForPreview(xmlText){
     if(note.getAttribute("print-object")==="no") continue;
     const step=note.querySelector(":scope > pitch > step")?.textContent;
     const octaveText=note.querySelector(":scope > pitch > octave")?.textContent;
-    if(!names[step]||!octaveText) continue;
+    if(!names[step]||!octaveText){labels.push(null);fingerings.push(null);continue;}
     const octave=Number(octaveText);
     const alter=Number(note.querySelector(":scope > pitch > alter")?.textContent||0);
     const name=names[step];
