@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#09162f">
-<title>直笛音高挑戰 V5.56｜分段練習大字版</title>
+<title>直笛音高挑戰 V5.57｜低八度導唱版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2405,7 +2405,7 @@ html.setup-mode body .setup-actions{background:#294765 !important}
       </div>
     <div class="title-row">
       <div>
-        <h1>🎵 直笛音高挑戰 V5.56</h1>
+        <h1>🎵 直笛音高挑戰 V5.57</h1>
         <div class="subtitle">曲目由 Google 試算表與 Drive 管理，也能自由選音進行指法隨機練習。</div>
       </div>
       <div class="badge">🎯 拍點起音判定</div>
@@ -2623,8 +2623,8 @@ html.setup-mode body .setup-actions{background:#294765 !important}
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
               <select id="guideOctave" class="guide-mode-select">
-                <option value="-1">低八度</option>
-                <option value="0" selected>與直笛同八度</option>
+                <option value="-1" selected>低八度</option>
+                <option value="0">與直笛同八度</option>
               </select>
             </div>
             <div class="option-row">
@@ -2947,7 +2947,7 @@ const state = {
   speedControlsReady:false,
   guideMode:"full",
   guideVolume:.90,
-  guideOctave:0,
+  guideOctave:-1,
   guideTuning:-20,
   visualMode:"falling",
   guideEventId:null,
