@@ -3763,7 +3763,8 @@ function placeScoreSolfege(osmd){
     const alter=pitch.AccidentalHalfTones;
     const midi=Math.round(69+12*Math.log2(pitch.Frequency/440));
     const label=(alter===1?"♯":alter===-1?"♭":"")+(midi>=84?`${name[0]}\u0307${name.slice(1)}`:name);
-    const svg=head.ownerSVGElement;
+    const svg=head.ownerSVGElement, line=head.closest(".osmd-staffline");
+    if(!svg||!line) return;
     const svgBox=svg.getBoundingClientRect(), headBox=head.getBoundingClientRect();
     const staves=[...svg.querySelectorAll(".vf-stave")].map(stave=>stave.getBoundingClientRect())
       .filter(box=>headBox.left>=box.left-8 && headBox.left<=box.right+8);
@@ -3773,11 +3774,10 @@ function placeScoreSolfege(osmd){
     if(!staff) return;
     const view=svg.viewBox.baseVal;
     const x=(headBox.left+headBox.width/2-svgBox.left)*view.width/svgBox.width+view.x;
-    const line=head.closest(".osmd-staffline");
     const notation=[...line.querySelectorAll(".vf-stavenote, .vf-beam, .vf-stem, .vf-flag, .vf-modifiers")];
     const top=Math.min(staff.top,...notation.map(element=>element.getBoundingClientRect().top));
     const y=(top-9-svgBox.top)*view.height/svgBox.height+view.y;
-    const neighbors=heads.filter(other=>other!==head && other.closest(".osmd-staffline")===line)
+    const neighbors=heads.filter(other=>other && other!==head && other.closest(".osmd-staffline")===line)
       .map(other=>Math.abs(other.getBoundingClientRect().left-headBox.left)).filter(distance=>distance>2);
     const spacing=neighbors.length?Math.min(...neighbors):40;
     const fontSize=Math.min(19,Math.max(10,(spacing-5)*view.width/svgBox.width/label.length*1.65));
