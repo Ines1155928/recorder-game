@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.66｜日系手繪版</title>
+<title>直笛音高挑戰 V5.67｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2428,6 +2428,8 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 .follow-score .score-notation svg{display:block;max-width:100%;height:auto}
 .follow-score .score-fingering-row{font-weight:700}
 .score-beat-ring{fill:none;stroke:#b44d79;stroke-width:2.5;pointer-events:none;filter:drop-shadow(0 0 3px #ef9ec2)}
+.follow-score .score-rest.score-beat-cue,.follow-score .score-rest.score-beat-cue path{fill:#2083a4!important;stroke:#2083a4!important}
+.follow-score .score-rest.follow-active,.follow-score .score-rest.follow-active path{fill:#a03966!important;stroke:#a03966!important;filter:drop-shadow(0 0 3px #e7a2bd)}
 .segment-measure{touch-action:none;user-select:none;-webkit-user-select:none}
 .segment-measure.selected{background:#d99bb34d;border-color:#ad5277}
 .segment-measure span{pointer-events:none}
@@ -4551,6 +4553,16 @@ function ensureFollowScore(){
       const pitch=note.sourceNote?.Pitch;
       const head=note.getNoteheadSVGs?.()[0] || note.getSVGGElement?.()?.querySelector(".vf-notehead");
       const timestamp=note.sourceNote?.getAbsoluteTimestamp?.()?.RealValue;
+      if(!pitch && note.isVisible() && Number.isFinite(timestamp)){
+        const rest=note.getSVGGElement?.();
+        const start=timestamp*4*TPQN-offset;
+        const duration=note.sourceNote?.Length?.RealValue*4*TPQN;
+        if(rest && duration>0 && start>=0 && start<state.song.totalTicks){
+          rest.classList.add("score-rest");
+          followNotes.push({head:rest,event:{startTick:start,durationTick:duration,rest:true},labels:[]});
+        }
+        continue;
+      }
       if(!pitch || !head || !note.isVisible() || !Number.isFinite(timestamp)) continue;
       const midi=Math.round(69+12*Math.log2(pitch.Frequency/440));
       const tick=timestamp*4*TPQN-offset;
@@ -4567,7 +4579,7 @@ function ensureFollowScore(){
 }
 
 function updateFollowScore(tick){
-  const events=state.song?.events||[];
+  const events=followNotes.map(n=>n.event).sort((a,b)=>a.startTick-b.startTick);
   for(const item of followNotes){
     const start=item.event.startTick;
     const duration=item.event.durationTick;
