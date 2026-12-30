@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.64｜日系手繪版</title>
+<title>直笛音高挑戰 V5.66｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2421,6 +2421,10 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 .game-instruments .game-speed-button{background:#fff8e9;color:#4d4656;border-color:#a9919c}
 .follow-score{padding:10px 14px 14px;background:#f8eadb}
 .follow-score .score-notation{padding:8px;background:#fffdf6;overflow:visible}
+#gameScreen[data-visual-mode="score"] .game-area{flex-direction:column}
+#gameScreen[data-visual-mode="score"] .game-instruments{position:relative;inset:auto;align-self:flex-end;flex:none;margin:4px 12px 8px}
+#gameScreen[data-visual-mode="score"] .follow-score{min-height:0}
+#gameScreen[data-visual-mode="score"] #followNotation::after{content:"";display:block;height:var(--follow-scroll-space,65vh)}
 .follow-score .score-notation svg{display:block;max-width:100%;height:auto}
 .follow-score .score-fingering-row{font-weight:700}
 .score-beat-ring{fill:none;stroke:#b44d79;stroke-width:2.5;pointer-events:none;filter:drop-shadow(0 0 3px #ef9ec2)}
@@ -4463,19 +4467,10 @@ function fitFollowScore(mount){
     svg.style.width=original.width+"px";
     svg.style.height=original.height+"px";
     const rect=svg.getBoundingClientRect();
-    const sx=original.width/rect.width, sy=original.height/rect.height;
+    const sx=original.width/rect.width;
     const bounds=lines.map(line=>line.getBoundingClientRect());
     const left=Math.max(original.x,original.x+(Math.min(...bounds.map(b=>b.left))-rect.left)*sx-12);
     const right=Math.min(original.x+original.width,original.x+(Math.max(...bounds.map(b=>b.right))-rect.left)*sx+12);
-    const labels=[...svg.querySelectorAll(".score-fingering-row,.score-solfege")].map(el=>el.getBoundingClientRect());
-    let tallest=0;
-    bounds.forEach((b,i)=>{
-      const previous=i?bounds[i-1].bottom:rect.top;
-      const next=i+1<bounds.length?bounds[i+1].top:rect.bottom;
-      const top=Math.min(b.top,...labels.filter(r=>r.bottom>previous && r.bottom<=b.top).map(r=>r.top));
-      const bottom=Math.max(b.bottom,...labels.filter(r=>r.top>=b.bottom && r.top<next).map(r=>r.bottom));
-      tallest=Math.max(tallest,(bottom-top)*sy+24);
-    });
     const width=right-left;
     if(width<=0) continue;
     const scale=mount.clientWidth/width;
@@ -4507,7 +4502,7 @@ async function renderScore(container,xmlText,onDraw=null){
       newSystemFromXML:true,newPageFromXML:true,newSystemFromNewPageInXML:true,
       drawFingerings:false,stretchLastSystemLine:true
     });
-    osmd.EngravingRules.MinimumDistanceBetweenSystems=container===followNotation?42:24;
+    osmd.EngravingRules.MinimumDistanceBetweenSystems=container===followNotation ? 36 : 24;
     if(container===followNotation) osmd.Zoom=1.3;
     osmd.setOptions({stretchLastSystemLine:true});
     osmd.EngravingRules.LastSystemMaxScalingFactor=100;
@@ -4642,7 +4637,19 @@ function updateFollowScore(tick){
       const labelTop=Math.min(box.top,...labels.map(el=>el.getBoundingClientRect().top));
       if(line && line!==followTopLine){
         followTopLine=line;
+        followNotation.style.setProperty("--follow-scroll-space",`${followScore.clientHeight}px`);
         followScore.scrollTop+=labelTop-area.top-10;
+      }
+      if(line && next){
+        const nextHead=followNotes.find(n=>n.event===next)?.head;
+        const nextLine=nextHead?.closest(".osmd-staffline");
+        if(nextLine && nextLine!==line){
+          const nextTop=Math.min(nextHead.getBoundingClientRect().top,...followNotes
+            .filter(n=>n.head.closest(".osmd-staffline")===nextLine)
+            .flatMap(n=>n.labels.filter(el=>el.classList.contains("score-solfege")).map(el=>el.getBoundingClientRect().top)));
+          const overflow=nextTop-area.bottom+36;
+          if(overflow>0) followScore.scrollTop+=Math.min(overflow,Math.max(0,labelTop-area.top-10));
+        }
       }
     }
   }
