@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.61｜日系手繪版</title>
+<title>直笛音高挑戰 V5.62｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2106,7 +2106,7 @@ body:not(.setup-mode) > .setup-actions{
 .hud .game-mode-controls button:focus-visible,
 .hud #pauseBtn:focus-visible,
 .hud #backBtn:focus-visible{outline:3px solid #ffb656;outline-offset:2px}
-.hud #pauseBtn,.hud #backBtn{
+.hud #pauseBtn,.hud #backBtn,.hud #restartBtn{
   color:#fff;
   background:#315f82;
   border:3px solid #194765;
@@ -2723,14 +2723,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
                 <button type="button" data-setup-visual="score">樂譜</button>
               </div>
             </div>
-            <div class="student-choice">
-              <div class="student-label">旋律提示</div>
-              <div class="student-buttons" role="group" aria-label="旋律提示">
-                <button type="button" data-setup-guide="off">關閉</button>
-                <button type="button" data-setup-guide="onset">音頭</button>
-                <button type="button" data-setup-guide="full">全程</button>
-              </div>
-            </div>
             <details class="teacher-settings">
             <summary>⚙ 教師進階設定</summary>
             <div class="option-row" hidden>
@@ -2743,14 +2735,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
               <label for="toleranceRange">音準寬容度（預設寬鬆）</label>
               <input id="toleranceRange" type="range" min="25" max="90" step="5" value="70">
               <span id="toleranceValue">±70¢</span>
-            </div>
-            <div class="option-row guide-option-row" hidden>
-              <label for="guideModeSelect">旋律提示（導唱）</label>
-              <select id="guideModeSelect" class="guide-mode-select">
-                <option value="off">關閉</option>
-                <option value="onset">音頭提示</option>
-                <option value="full" selected>全程導唱</option>
-              </select>
             </div>
             <div class="option-row">
               <label for="guideOctave">導唱音域</label>
@@ -2811,13 +2795,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
       <button type="button" data-visual-mode="falling" aria-pressed="true">發散式</button>
       <button type="button" data-visual-mode="score" aria-pressed="false">樂譜</button>
     </div>
-    <div id="gameGuideControls" class="stat game-mode-controls" role="group" aria-label="旋律提示">
-      <span class="stat-label" aria-hidden="true">旋律提示</span>
-      <button type="button" data-guide-mode="off" aria-pressed="false">關閉</button>
-      <button type="button" data-guide-mode="onset" aria-pressed="false">音頭</button>
-      <button type="button" data-guide-mode="full" aria-pressed="true">全程導唱</button>
-    </div>
-    <div class="stat game-guide-volume" role="group" aria-label="導唱音量">
+<div class="stat game-guide-volume" role="group" aria-label="導唱音量">
       <label for="gameGuideVolume">導唱音量</label>
       <input id="gameGuideVolume" type="range" min="0" max="100" value="90">
       <span id="gameGuideVolumeValue">90%</span>
@@ -2835,6 +2813,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
     </div>
 
     <button id="scoreBtn" type="button" hidden>查看樂譜</button>
+    <button id="restartBtn" type="button" title="重新開始" aria-label="重新開始">↻ 重來</button>
     <button id="pauseBtn" type="button" title="暫停" aria-label="暫停">⏸</button>
     <button id="backBtn" type="button" title="回設定" aria-label="回設定">⚙</button>
   </div>
@@ -2943,7 +2922,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
 <div id="segmentOverlay" class="score-overlay" hidden>
   <section class="score-dialog segment-dialog" role="dialog" aria-modal="true" aria-labelledby="segmentTitle">
     <div class="score-dialog-header"><h2 id="segmentTitle">選擇練習範圍</h2><button id="segmentCancel" type="button">取消</button></div>
-    <div id="segmentInstruction" class="segment-instruction" aria-live="polite">在樂譜上按住並拖曳，選取要練習的小節。</div>
+    <div id="segmentInstruction" class="segment-instruction" aria-live="polite">點選起始與結束小節，或按住拖曳選取範圍。</div>
     <div id="segmentScore" class="score-notation"></div>
     <div class="segment-dialog-actions"><button id="segmentReset" type="button">重新選取</button><button id="segmentConfirm" type="button" disabled>確認範圍</button></div>
   </section>
@@ -3077,7 +3056,7 @@ const state = {
   avoidImmediateRepeat:true,
   shuffleEachStart:true,
   speedControlsReady:false,
-  guideMode:"full",
+
   guideVolume:.90,
   guideOctave:-1,
   guideTuning:-20,
@@ -3119,7 +3098,7 @@ let segmentCommitted=false, pickedStart=null, pickedEnd=null;
 const speedRange=$("speedRange"), speedValue=$("speedValue");
 const setupSpeedDown=$("setupSpeedDown"), setupSpeedUp=$("setupSpeedUp");
 const gameSpeedDown=$("gameSpeedDown"), gameSpeedUp=$("gameSpeedUp");
-const guideModeSelect=$("guideModeSelect"), gameGuideControls=$("gameGuideControls");
+
 const visualModeSelect=$("visualModeSelect"), gameVisualControls=$("gameVisualControls");
 const previewRange=$("previewRange"), previewValue=$("previewValue");
 const toleranceRange=$("toleranceRange"), toleranceValue=$("toleranceValue"), metronomeToggle=$("metronomeToggle");
@@ -3254,8 +3233,8 @@ function paintSegmentSelection(){
     const n=Number(button.dataset.measure);
     button.classList.toggle("selected",pickedStart!==null && n>=(pickedEnd===null?pickedStart:first) && n<=(pickedEnd===null?pickedStart:last));
   });
-  segmentInstruction.textContent=pickedStart===null?"在樂譜上按住並拖曳，選取要練習的小節。":pickedEnd===null
-    ? `已選第 ${pickedStart} 小節，請拖曳到結束小節。`
+  segmentInstruction.textContent=pickedStart===null?"點選起始與結束小節，或按住拖曳選取範圍。":segmentClickStart!==null
+    ? `已選第 ${pickedStart} 小節，請再點選結束小節，或拖曳選取。`
     : `第 ${first}～${last} 小節・共 ${last-first+1} 小節`;
   segmentConfirm.disabled=pickedEnd===null;
 }
@@ -3278,7 +3257,7 @@ function showSegmentMeasures(){
   paintSegmentSelection();
 }
 
-let segmentDrag=null, segmentAutoScroll=0;
+let segmentDrag=null, segmentAutoScroll=0, segmentClickStart=null;
 function measureAtPointer(x,y){
   const buttons=[...segmentScore.querySelectorAll(".segment-measure")];
   let best=null, distance=Infinity;
@@ -3293,14 +3272,20 @@ function measureAtPointer(x,y){
 }
 function updateSegmentDrag(){
   if(!segmentDrag) return;
+  if(!segmentDrag.moved && Math.hypot(segmentDrag.x-segmentDrag.originX,segmentDrag.y-segmentDrag.originY)>8){
+    segmentDrag.moved=true;
+    segmentClickStart=null;
+    pickedStart=segmentDrag.measure;
+  }
+  if(!segmentDrag.moved) return;
   const n=measureAtPointer(segmentDrag.x,segmentDrag.y);
-  if(n!==null && n!==pickedEnd){pickedEnd=n;paintSegmentSelection();}
+  if(n!==null){pickedEnd=n;paintSegmentSelection();}
 }
 function scrollSegmentDrag(){
   if(!segmentDrag){segmentAutoScroll=0;return;}
   const r=segmentScore.getBoundingClientRect();
   const y=segmentDrag.y;
-  const speed=y<r.top+38 ? -Math.min(14,(r.top+38-y)*.35) :
+  const speed=!segmentDrag.moved ? 0 : y<r.top+38 ? -Math.min(14,(r.top+38-y)*.35) :
     y>r.bottom-38 ? Math.min(14,(y-r.bottom+38)*.35) : 0;
   if(speed){segmentScore.scrollTop+=speed;updateSegmentDrag();}
   segmentAutoScroll=requestAnimationFrame(scrollSegmentDrag);
@@ -3309,9 +3294,10 @@ segmentScore.addEventListener("pointerdown",event=>{
   const button=event.target.closest(".segment-measure");
   if(!button || !event.isPrimary || event.button!==0) return;
   event.preventDefault();
-  pickedStart=Number(button.dataset.measure);
-  pickedEnd=pickedStart;
-  segmentDrag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  const measure=Number(button.dataset.measure);
+  const anchor=segmentClickStart;
+  pickedStart=anchor??measure; pickedEnd=measure;
+  segmentDrag={id:event.pointerId,x:event.clientX,y:event.clientY,originX:event.clientX,originY:event.clientY,anchor,measure,moved:false};
   segmentScore.setPointerCapture(event.pointerId);
   paintSegmentSelection();
   if(!segmentAutoScroll) segmentAutoScroll=requestAnimationFrame(scrollSegmentDrag);
@@ -3329,17 +3315,22 @@ segmentScore.addEventListener("pointerup",event=>{
   if(!segmentDrag || event.pointerId!==segmentDrag.id) return;
   segmentDrag.x=event.clientX;segmentDrag.y=event.clientY;
   updateSegmentDrag();
+  if(segmentDrag.moved || segmentDrag.anchor!==null) segmentClickStart=null;
+  else segmentClickStart=segmentDrag.measure;
   segmentScore.releasePointerCapture(event.pointerId);
+  paintSegmentSelection();
 });
 segmentScore.addEventListener("click",event=>{
   const button=event.target.closest(".segment-measure");
   if(event.detail!==0 || !button) return;
-  pickedStart=Number(button.dataset.measure);pickedEnd=pickedStart;
+  const measure=Number(button.dataset.measure);
+  pickedStart=segmentClickStart??measure; pickedEnd=measure;
+  segmentClickStart=segmentClickStart===null ? measure : null;
   paintSegmentSelection();
 });
 function openSegmentPicker(){
   if(!state.librarySong?.scoreXml) return;
-  pickedStart=null; pickedEnd=null;
+  pickedStart=null; pickedEnd=null; segmentClickStart=null;
   segmentOverlay.hidden=false;
   segmentScore.scrollTop=0;
   paintSegmentSelection();
@@ -3354,7 +3345,7 @@ function closeSegmentPicker(){
 
 segmentPickBtn.addEventListener("click",openSegmentPicker);
 $("segmentCancel").addEventListener("click",closeSegmentPicker);
-$("segmentReset").addEventListener("click",()=>{pickedStart=null; pickedEnd=null; paintSegmentSelection();});
+$("segmentReset").addEventListener("click",()=>{pickedStart=null; pickedEnd=null; segmentClickStart=null; paintSegmentSelection();});
 segmentConfirm.addEventListener("click",()=>{
   if(pickedStart===null || pickedEnd===null) return;
   segmentStart.value=String(Math.min(pickedStart,pickedEnd));
@@ -4835,11 +4826,6 @@ function renderPreview(){
 const MIN_SPEED=20;
 const MAX_SPEED=120;
 const SPEED_STEP=2;
-const GUIDE_MODES={
-  off:"關閉",
-  onset:"音頭提示",
-  full:"全程導唱"
-};
 
 function updateSpeedButtonStates(){
   setupSpeedDown.disabled=state.practiceBpm<=MIN_SPEED;
@@ -4884,31 +4870,6 @@ function adjustPracticeSpeed(delta,fromGame=false){
       showMessage(`速度 ${Math.round(value)}`,direction,520);
     }
   }
-}
-
-function syncGuideMode(value,fromGame=false){
-  const mode=Object.prototype.hasOwnProperty.call(GUIDE_MODES,value)?value:"off";
-  const changed=state.guideMode!==mode;
-  state.guideMode=mode;
-  guideModeSelect.value=mode;
-  document.querySelectorAll("[data-setup-guide]").forEach(button=>{
-    button.setAttribute("aria-pressed",String(button.dataset.setupGuide===mode));
-  });
-  gameGuideControls.querySelectorAll("button[data-guide-mode]").forEach(button=>{
-    button.setAttribute("aria-pressed",String(button.dataset.guideMode===mode));
-  });
-  resetGuidePlayback();
-
-  if(fromGame && state.running && changed){
-    const label=GUIDE_MODES[mode];
-    if(state.paused){
-      messageSub.textContent=`旋律提示：${label}`;
-    }else{
-      showMessage("旋律提示",label,650);
-    }
-  }
-
-  return mode;
 }
 
 const VISUAL_MODES={
@@ -4956,17 +4917,14 @@ setupSpeedDown.addEventListener("click",()=>adjustPracticeSpeed(-SPEED_STEP));
 setupSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP));
 gameSpeedDown.addEventListener("click",()=>adjustPracticeSpeed(-SPEED_STEP,true));
 gameSpeedUp.addEventListener("click",()=>adjustPracticeSpeed(SPEED_STEP,true));
-guideModeSelect.addEventListener("change",()=>syncGuideMode(guideModeSelect.value));
-document.querySelectorAll("[data-setup-guide]").forEach(button=>{
-  button.addEventListener("click",()=>syncGuideMode(button.dataset.setupGuide));
-});
 document.querySelectorAll("[data-setup-visual]").forEach(button=>{
   button.addEventListener("click",()=>syncVisualMode(button.dataset.setupVisual));
 });
-syncGuideMode(state.guideMode);
+
 syncVisualMode(state.visualMode);
 function syncGuideVolume(value){
   state.guideVolume=Number(value)/100;
+  if(state.guideVolume===0) resetGuidePlayback();
   guideVolume.value=gameGuideVolume.value=String(value);
   guideVolumeValue.textContent=gameGuideVolumeValue.textContent=value+"%";
   if(state.guideVoice) state.guideVoice.gain.gain.setTargetAtTime(Math.max(.0001,state.guideVolume),state.guideVoice.ac.currentTime,.02);
@@ -4981,10 +4939,6 @@ guideTuning.addEventListener("input",()=>{
   state.guideTuning=Number(guideTuning.value);
   guideTuningValue.textContent=(state.guideTuning>0?"+":"")+state.guideTuning+"¢";
   resetGuidePlayback();
-});
-gameGuideControls.addEventListener("click",event=>{
-  const button=event.target.closest("button[data-guide-mode]");
-  if(button) syncGuideMode(button.dataset.guideMode,true);
 });
 visualModeSelect.addEventListener("change",()=>syncVisualMode(visualModeSelect.value));
 gameVisualControls.addEventListener("click",event=>{
@@ -5070,12 +5024,14 @@ async function initMic(){
   state.micGate=state.micIsIPad?0.0024:0.0045;
 }
 
+let gameRun=0;
 async function startGame(useMic,retry=false){
   if(!retry && state.practiceMode==="random" && shuffleEachStart.checked){
     generateRandomPractice(false);
   }
 
   if(!state.song) return;
+  const run=++gameRun;
   state.demoMode=!useMic;
   if(useMic){
     startBtn.disabled=true; startBtn.textContent="正在啟用麥克風…";
@@ -5140,6 +5096,7 @@ async function startGame(useMic,retry=false){
   if(state.visualMode==="score") followScore.scrollTop=0;
 
   requestAnimationFrame(()=>{
+    if(run!==gameRun) return;
     resizeCanvas();
 
     const countInBeats = state.song.beats || 4;
@@ -5158,20 +5115,20 @@ async function startGame(useMic,retry=false){
     for(let i = 1; i <= countInBeats; i++){
       const delay = (i - 1) * beatMs;
       setTimeout(() => {
-        if(!state.running||state.paused) return;
+        if(run!==gameRun||!state.running||state.paused) return;
         showMessage(String(i), i === countInBeats ? "下一拍正式開始" : "", Math.min(650, beatMs * .82));
         playClick(i === 1);
       }, delay);
     }
 
     setTimeout(() => {
-      if(!state.running||state.paused) return;
+      if(run!==gameRun||!state.running||state.paused) return;
       state.speedControlsReady=true;
       updateSpeedButtonStates();
       showMessage("開始！", "", Math.min(500, beatMs * .7));
     }, countInDuration);
 
-    requestAnimationFrame(loop);
+    scheduleGameFrame();
   });
 }
 startBtn.addEventListener("click",()=>startGame(true));
@@ -5189,7 +5146,7 @@ pauseBtn.addEventListener("click",()=>{
     const now=performance.now();
     state.paused=false; state.pausedDuration+=now-state.pauseStarted; pauseBtn.textContent="⏸"; pauseBtn.setAttribute("aria-label","暫停"); pauseBtn.title="暫停"; messageCard.classList.remove("show");
     state.timelineAnchorPerf=now;
-    state.lastFrame=now; requestAnimationFrame(loop);
+    state.lastFrame=now; scheduleGameFrame();
   }
 });
 function openScore(returnBtn){
@@ -5212,6 +5169,7 @@ scoreCloseBtn.addEventListener("click",()=>{
   if(!scoreWasPaused && state.running && !state.finished) pauseBtn.click();
   scoreReturnBtn.focus();
 });
+$("restartBtn").addEventListener("click",()=>{if(state.running) startGame(!state.demoMode,true);});
 backBtn.addEventListener("click",stopAndReturn);
 
 resultBackBtn.addEventListener("click",()=>{
@@ -5221,6 +5179,7 @@ resultBackBtn.addEventListener("click",()=>{
 resultRetryBtn.addEventListener("click",()=>startGame(!state.demoMode,true));
 
 function stopAndReturn(){
+  gameRun++;
   resultOverlay.hidden=true;
   scoreOverlay.hidden=true;
   resetLiveFeedback();
@@ -5919,7 +5878,7 @@ function resetGuidePlayback(){
   state.guideEventId=null;
 }
 
-function playGuideTone(noteId,sustain=false){
+function playGuideTone(noteId){
   const note=NOTE_BY_ID[noteId];
   if(!note) return;
 
@@ -5959,15 +5918,10 @@ function playGuideTone(noteId,sustain=false){
   gain.connect(ac.destination);
   oscillators.forEach(osc=>osc.start(now));
 
-  if(!sustain){
-    envelope.gain.setValueAtTime(peak,now+.20);
-    envelope.gain.exponentialRampToValueAtTime(.0001,now+.31);
-    oscillators.forEach(osc=>osc.stop(now+.32));
-  }
 }
 
 function updateGuide(currentTick){
-  if(state.guideMode==="off" || currentTick<0 || !state.song){
+  if(state.guideVolume<=0 || currentTick<0 || !state.song){
     if(state.guideEventId!==null || state.guideVoice) resetGuidePlayback();
     return;
   }
@@ -5986,11 +5940,7 @@ function updateGuide(currentTick){
   stopGuideVoice();
   state.guideEventId=activeEvent.id;
 
-  if(state.guideMode==="full"){
-    playGuideTone(activeEvent.noteId,true);
-  }else if(currentTick-activeEvent.startTick<=TPQN*.20){
-    playGuideTone(activeEvent.noteId,false);
-  }
+  playGuideTone(activeEvent.noteId);
 }
 
 function updateGame(dt,now){
@@ -7123,10 +7073,14 @@ function emitHoldParticles(x,y,color){
     });
   }
 }
+function scheduleGameFrame(){
+  const run=gameRun;
+  requestAnimationFrame(now=>{if(run===gameRun) loop(now);});
+}
 function loop(now){
   if(!state.running||state.paused||state.finished) return;
   const dt=Math.min(.04,(now-state.lastFrame)/1000);state.lastFrame=now;
-  const currentTick=updateGame(dt,now);drawGame(currentTick);requestAnimationFrame(loop);
+  const currentTick=updateGame(dt,now);drawGame(currentTick);scheduleGameFrame();
 }
 
 /* Demo keyboard：依本曲音高由低到高配置按鍵 */
