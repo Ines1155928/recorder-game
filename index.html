@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.60｜日系手繪版</title>
+<title>直笛音高挑戰 V5.61｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2409,6 +2409,25 @@ html.setup-mode body .setup-actions{background:#294765 !important}
 #gameScreen[data-visual-mode="horizontal"] .game-instruments{top:12px;right:12px;bottom:auto}
 #gameScreen[data-visual-mode="score"] .game-instruments{top:auto;right:12px;bottom:12px}
 .follow-score{scroll-behavior:auto;overflow-anchor:none}
+/* 日系節拍燈與放大樂譜 */
+.game-instruments{background:#fff3df;color:#503d52;border:2px solid #a77c8b;border-radius:19px 16px 20px 16px;box-shadow:2px 3px 0 #8f647766}
+.instrument-handle{background:#eed8e3;color:#604d65;border-color:#b18a9e}
+.visual-beat-lights{background:#f7e1e8;border:1.5px solid #bc91a2;border-radius:14px;padding:6px 8px;gap:8px;counter-reset:beat}
+.visual-beat-light{counter-increment:beat;display:grid;place-items:center;width:clamp(32px,3.4vw,46px);background:#e5d6e0;color:#664c63;border:2px solid #a37c95;box-shadow:inset 0 0 0 2px #f5e9ed;border-radius:49% 52% 48% 51%;font-size:clamp(15px,1.5vw,20px);font-weight:900}
+.visual-beat-light::after{content:counter(beat)}
+.visual-beat-light.lit{background:#ffcf72;color:#583d18;border-color:#ae6925;box-shadow:inset 0 0 0 2px #fff0b5,0 0 9px #edae44aa}
+.game-instruments .game-speed-stat{background:#e2eee4;border:1px solid #9eb4a6;color:#3c584e}
+.game-instruments .stat-value{color:#344d43}
+.game-instruments .game-speed-button{background:#fff8e9;color:#4d4656;border-color:#a9919c}
+.follow-score{padding:10px 14px 14px;background:#f8eadb}
+.follow-score .score-notation{padding:8px;background:#fffdf6;overflow:visible}
+.follow-score .score-notation svg{display:block;max-width:100%;height:auto}
+.follow-score .score-fingering-row{font-weight:700}
+.score-beat-ring{fill:none;stroke:#b44d79;stroke-width:2.5;pointer-events:none;filter:drop-shadow(0 0 3px #ef9ec2)}
+.segment-measure{touch-action:none;user-select:none;-webkit-user-select:none}
+.segment-measure.selected{background:#d99bb34d;border-color:#ad5277}
+.segment-measure span{pointer-events:none}
+.score-fingering-slash{stroke:#a83b28;stroke-width:1.8;stroke-linecap:round;pointer-events:none}.follow-score .score-fingering-slash.follow-active{stroke:#ad496a!important}
 </style>
 <style>
 /* 日系手繪主題 */
@@ -2488,6 +2507,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
 #gameScreen[data-visual-mode="horizontal"] .game-instruments{top:12px;right:12px;bottom:auto}
 #gameScreen[data-visual-mode="score"] .game-instruments{top:auto;right:12px;bottom:12px}
 .follow-score{scroll-behavior:auto;overflow-anchor:none}
+/* 日系節拍燈與放大樂譜 */
+.game-instruments{background:#fff3df;color:#503d52;border:2px solid #a77c8b;border-radius:19px 16px 20px 16px;box-shadow:2px 3px 0 #8f647766}
+.instrument-handle{background:#eed8e3;color:#604d65;border-color:#b18a9e}
+.visual-beat-lights{background:#f7e1e8;border:1.5px solid #bc91a2;border-radius:14px;padding:6px 8px;gap:8px;counter-reset:beat}
+.visual-beat-light{counter-increment:beat;display:grid;place-items:center;width:clamp(32px,3.4vw,46px);background:#e5d6e0;color:#664c63;border:2px solid #a37c95;box-shadow:inset 0 0 0 2px #f5e9ed;border-radius:49% 52% 48% 51%;font-size:clamp(15px,1.5vw,20px);font-weight:900}
+.visual-beat-light::after{content:counter(beat)}
+.visual-beat-light.lit{background:#ffcf72;color:#583d18;border-color:#ae6925;box-shadow:inset 0 0 0 2px #fff0b5,0 0 9px #edae44aa}
+.game-instruments .game-speed-stat{background:#e2eee4;border:1px solid #9eb4a6;color:#3c584e}
+.game-instruments .stat-value{color:#344d43}
+.game-instruments .game-speed-button{background:#fff8e9;color:#4d4656;border-color:#a9919c}
+.follow-score{padding:10px 14px 14px;background:#f8eadb}
+.follow-score .score-notation{padding:8px;background:#fffdf6;overflow:visible}
+.follow-score .score-notation svg{display:block;max-width:100%;height:auto}
+.follow-score .score-fingering-row{font-weight:700}
+.score-beat-ring{fill:none;stroke:#b44d79;stroke-width:2.5;pointer-events:none;filter:drop-shadow(0 0 3px #ef9ec2)}
+.segment-measure{touch-action:none;user-select:none;-webkit-user-select:none}
+.segment-measure.selected{background:#d99bb34d;border-color:#ad5277}
+.segment-measure span{pointer-events:none}
+.score-fingering-slash{stroke:#a83b28;stroke-width:1.8;stroke-linecap:round;pointer-events:none}.follow-score .score-fingering-slash.follow-active{stroke:#ad496a!important}
 </style>
 </head>
 <body class="setup-mode">
@@ -2905,7 +2943,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
 <div id="segmentOverlay" class="score-overlay" hidden>
   <section class="score-dialog segment-dialog" role="dialog" aria-modal="true" aria-labelledby="segmentTitle">
     <div class="score-dialog-header"><h2 id="segmentTitle">選擇練習範圍</h2><button id="segmentCancel" type="button">取消</button></div>
-    <div id="segmentInstruction" class="segment-instruction" aria-live="polite">先點起始小節，再點結束小節。</div>
+    <div id="segmentInstruction" class="segment-instruction" aria-live="polite">在樂譜上按住並拖曳，選取要練習的小節。</div>
     <div id="segmentScore" class="score-notation"></div>
     <div class="segment-dialog-actions"><button id="segmentReset" type="button">重新選取</button><button id="segmentConfirm" type="button" disabled>確認範圍</button></div>
   </section>
@@ -3216,8 +3254,8 @@ function paintSegmentSelection(){
     const n=Number(button.dataset.measure);
     button.classList.toggle("selected",pickedStart!==null && n>=(pickedEnd===null?pickedStart:first) && n<=(pickedEnd===null?pickedStart:last));
   });
-  segmentInstruction.textContent=pickedStart===null?"先點起始小節。":pickedEnd===null
-    ? `已選第 ${pickedStart} 小節，請點結束小節（同一小節可再點一次）。`
+  segmentInstruction.textContent=pickedStart===null?"在樂譜上按住並拖曳，選取要練習的小節。":pickedEnd===null
+    ? `已選第 ${pickedStart} 小節，請拖曳到結束小節。`
     : `第 ${first}～${last} 小節・共 ${last-first+1} 小節`;
   segmentConfirm.disabled=pickedEnd===null;
 }
@@ -3235,16 +3273,70 @@ function showSegmentMeasures(){
     Object.assign(button.style,{left:`${box.left-area.left+segmentScore.scrollLeft}px`,
       top:`${box.top-area.top+segmentScore.scrollTop}px`,width:`${box.width}px`,height:`${box.height}px`});
     const label=document.createElement("span"); label.textContent=String(i+1); button.appendChild(label);
-    button.addEventListener("click",()=>{
-      if(pickedStart===null || pickedEnd!==null){pickedStart=i+1; pickedEnd=null;}
-      else pickedEnd=i+1;
-      paintSegmentSelection();
-    });
     segmentScore.appendChild(button);
   });
   paintSegmentSelection();
 }
 
+let segmentDrag=null, segmentAutoScroll=0;
+function measureAtPointer(x,y){
+  const buttons=[...segmentScore.querySelectorAll(".segment-measure")];
+  let best=null, distance=Infinity;
+  for(const button of buttons){
+    const r=button.getBoundingClientRect();
+    const dx=Math.max(r.left-x,0,x-r.right);
+    const dy=Math.max(r.top-y,0,y-r.bottom);
+    const d=dx*dx+dy*dy*4;
+    if(d<distance){best=button;distance=d;}
+  }
+  return best ? Number(best.dataset.measure) : null;
+}
+function updateSegmentDrag(){
+  if(!segmentDrag) return;
+  const n=measureAtPointer(segmentDrag.x,segmentDrag.y);
+  if(n!==null && n!==pickedEnd){pickedEnd=n;paintSegmentSelection();}
+}
+function scrollSegmentDrag(){
+  if(!segmentDrag){segmentAutoScroll=0;return;}
+  const r=segmentScore.getBoundingClientRect();
+  const y=segmentDrag.y;
+  const speed=y<r.top+38 ? -Math.min(14,(r.top+38-y)*.35) :
+    y>r.bottom-38 ? Math.min(14,(y-r.bottom+38)*.35) : 0;
+  if(speed){segmentScore.scrollTop+=speed;updateSegmentDrag();}
+  segmentAutoScroll=requestAnimationFrame(scrollSegmentDrag);
+}
+segmentScore.addEventListener("pointerdown",event=>{
+  const button=event.target.closest(".segment-measure");
+  if(!button || !event.isPrimary || event.button!==0) return;
+  event.preventDefault();
+  pickedStart=Number(button.dataset.measure);
+  pickedEnd=pickedStart;
+  segmentDrag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  segmentScore.setPointerCapture(event.pointerId);
+  paintSegmentSelection();
+  if(!segmentAutoScroll) segmentAutoScroll=requestAnimationFrame(scrollSegmentDrag);
+});
+segmentScore.addEventListener("pointermove",event=>{
+  if(!segmentDrag || event.pointerId!==segmentDrag.id) return;
+  segmentDrag.x=event.clientX;segmentDrag.y=event.clientY;
+  updateSegmentDrag();
+});
+segmentScore.addEventListener("lostpointercapture",()=>{
+  segmentDrag=null;
+  cancelAnimationFrame(segmentAutoScroll);segmentAutoScroll=0;
+});
+segmentScore.addEventListener("pointerup",event=>{
+  if(!segmentDrag || event.pointerId!==segmentDrag.id) return;
+  segmentDrag.x=event.clientX;segmentDrag.y=event.clientY;
+  updateSegmentDrag();
+  segmentScore.releasePointerCapture(event.pointerId);
+});
+segmentScore.addEventListener("click",event=>{
+  const button=event.target.closest(".segment-measure");
+  if(event.detail!==0 || !button) return;
+  pickedStart=Number(button.dataset.measure);pickedEnd=pickedStart;
+  paintSegmentSelection();
+});
 function openSegmentPicker(){
   if(!state.librarySong?.scoreXml) return;
   pickedStart=null; pickedEnd=null;
@@ -4247,6 +4339,11 @@ function isTiedContinuation(note){
   return ties.some(tie=>tie.Notes?.includes(source) && tie.StartNote!==source);
 }
 
+function svgScreenPoint(svg,x,y){
+  const point=svg.createSVGPoint();
+  point.x=x; point.y=y;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
 function placeScoreSolfege(osmd){
   const notes=[...scoreGraphicalNotes(osmd)].filter(n=>n.sourceNote?.Pitch && n.isVisible());
   const heads=notes.map(n=>n.getNoteheadSVGs?.()[0] || n.getSVGGElement?.()?.querySelector(".vf-notehead"));
@@ -4269,10 +4366,10 @@ function placeScoreSolfege(osmd){
     )[0];
     if(!staff) return;
     const view=svg.viewBox.baseVal;
-    const x=(headBox.left+headBox.width/2-svgBox.left)*view.width/svgBox.width+view.x;
+    const x=svgScreenPoint(svg,headBox.left+headBox.width/2,headBox.top).x;
     const notation=[...line.querySelectorAll(".vf-stavenote, .vf-beam, .vf-stem, .vf-flag, .vf-modifiers")];
     const top=Math.min(staff.top,...notation.map(element=>element.getBoundingClientRect().top));
-    const y=(top-9-svgBox.top)*view.height/svgBox.height+view.y;
+    const y=svgScreenPoint(svg,headBox.left,top).y-9;
     const neighbors=heads.filter(other=>other && other!==head && other.closest(".osmd-staffline")===line)
       .map(other=>Math.abs(other.getBoundingClientRect().left-headBox.left)).filter(distance=>distance>2);
     const spacing=neighbors.length?Math.min(...neighbors):40;
@@ -4309,8 +4406,8 @@ function placeScoreFingerings(mount,osmd){
     if(!svgBox.width||!svgBox.height) continue;
     const bottom=Math.max(stave.getBoundingClientRect().bottom,
       ...[...line.querySelectorAll(".vf-stavenote, .vf-beam, .vf-modifiers")].map(el=>el.getBoundingClientRect().bottom));
-    const x=(box.left+box.width/2-svgBox.left)*view.width/svgBox.width+view.x;
-    const y=(bottom-svgBox.top)*view.height/svgBox.height+view.y+22;
+    const x=svgScreenPoint(svg,box.left+box.width/2,box.top).x;
+    const y=svgScreenPoint(svg,box.left,bottom).y+22;
     const rows=fullFingering(english).match(/[0-7](?:大半|小半|大|小|半)?|全開/g)||[];
     requiredHeights.set(svg,Math.max(requiredHeights.get(svg)||0,y+(rows.length-1)*18+8));
     rows.forEach((digit,i)=>{
@@ -4322,8 +4419,20 @@ function placeScoreFingerings(mount,osmd){
       text.setAttribute("text-anchor","middle");
       text.setAttribute("font-size","17");
       text.setAttribute("fill","#a83b28");
-      text.textContent=digit;
+      const half=digit.includes("半");
+      text.textContent=half ? digit.replace("半","") : digit;
       svg.appendChild(text);
+      if(half){
+        const box=text.getExtentOfChar(0);
+        const slash=document.createElementNS("http://www.w3.org/2000/svg","line");
+        slash.setAttribute("class","score-fingering-slash");
+        slash.setAttribute("data-score-note",scoreNoteKey(note));
+        slash.setAttribute("x1",String(box.x+box.width*.08));
+        slash.setAttribute("y1",String(y+2));
+        slash.setAttribute("x2",String(box.x+box.width*.92));
+        slash.setAttribute("y2",String(y-13));
+        svg.appendChild(slash);
+      }
     });
   }
   for(const [svg,bottom] of requiredHeights){
@@ -4335,6 +4444,40 @@ function placeScoreFingerings(mount,osmd){
   }
 }
 
+function fitFollowScore(mount){
+  if(!followScore.clientHeight || !mount.clientWidth) return;
+  for(const svg of mount.querySelectorAll("svg")){
+    const view=svg.viewBox.baseVal;
+    const original={x:view.x,y:view.y,width:view.width,height:view.height};
+    const lines=[...svg.querySelectorAll(".osmd-staffline")];
+    if(!lines.length || !original.width || !original.height) continue;
+    // Match the SVG viewport to its viewBox before measuring annotations.
+    svg.style.maxWidth="none";
+    svg.style.width=original.width+"px";
+    svg.style.height=original.height+"px";
+    const rect=svg.getBoundingClientRect();
+    const sx=original.width/rect.width, sy=original.height/rect.height;
+    const bounds=lines.map(line=>line.getBoundingClientRect());
+    const left=Math.max(original.x,original.x+(Math.min(...bounds.map(b=>b.left))-rect.left)*sx-12);
+    const right=Math.min(original.x+original.width,original.x+(Math.max(...bounds.map(b=>b.right))-rect.left)*sx+12);
+    const labels=[...svg.querySelectorAll(".score-fingering-row,.score-solfege")].map(el=>el.getBoundingClientRect());
+    let tallest=0;
+    bounds.forEach((b,i)=>{
+      const previous=i?bounds[i-1].bottom:rect.top;
+      const next=i+1<bounds.length?bounds[i+1].top:rect.bottom;
+      const top=Math.min(b.top,...labels.filter(r=>r.bottom>previous && r.bottom<=b.top).map(r=>r.top));
+      const bottom=Math.max(b.bottom,...labels.filter(r=>r.top>=b.bottom && r.top<next).map(r=>r.bottom));
+      tallest=Math.max(tallest,(bottom-top)*sy+24);
+    });
+    const width=right-left;
+    if(width<=0) continue;
+    const scale=mount.clientWidth/width;
+    svg.setAttribute("viewBox",left+" "+original.y+" "+width+" "+original.height);
+    svg.style.width=width*scale+"px";
+    svg.style.height=original.height*scale+"px";
+    svg.style.margin="0 auto";
+  }
+}
 async function renderScore(container,xmlText,onDraw=null){
   const mount=document.createElement("div");
   mount.textContent="樂譜載入中…";
@@ -4355,11 +4498,12 @@ async function renderScore(container,xmlText,onDraw=null){
     const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(mount,{
       autoResize:false,backend:"svg",drawTitle:false,drawComposer:false,drawLyrics:true,
       newSystemFromXML:true,newPageFromXML:true,newSystemFromNewPageInXML:true,
-      drawFingerings:false
+      drawFingerings:false,stretchLastSystemLine:true
     });
-    osmd.EngravingRules.MinimumDistanceBetweenSystems=24;
-    osmd.EngravingRules.StretchLastSystemLine=true;
-    osmd.EngravingRules.LastSystemMaxScalingFactor=1000;
+    osmd.EngravingRules.MinimumDistanceBetweenSystems=container===followNotation?42:24;
+    if(container===followNotation) osmd.Zoom=1.3;
+    osmd.setOptions({stretchLastSystemLine:true});
+    osmd.EngravingRules.LastSystemMaxScalingFactor=100;
     const score=scoreForPreview(xmlText);
     await osmd.load(score);
     if(!mount.isConnected) return;
@@ -4367,6 +4511,7 @@ async function renderScore(container,xmlText,onDraw=null){
       osmd.render();
       placeScoreFingerings(mount,osmd);
       placeScoreSolfege(osmd);
+      if(container===followNotation) fitFollowScore(mount);
       if(onDraw) onDraw(osmd);
     };
     draw();
@@ -4422,18 +4567,26 @@ function ensureFollowScore(){
 function updateFollowScore(tick){
   const events=state.song?.events||[];
   for(const item of followNotes){
-    const delta=item.event.startTick-tick;
-    const cue=delta>0 && delta<=TPQN*.8;
-    const elapsed=-delta;
+    const start=item.event.startTick;
     const duration=item.event.durationTick;
-    const holding=duration>TPQN && elapsed>=0 && elapsed<duration;
-    const beatPhase=holding ? (elapsed%TPQN)/TPQN : 0;
-    const pulse=holding ? Math.max(0,1-beatPhase/.38) : 0;
-    const impact=delta<=0 && delta> -TPQN*.35;
+    const elapsed=tick-start;
+    let pulseStart=start;
+    if(duration>=2*TPQN && elapsed>=0 && elapsed<duration){
+      const beat=Math.floor(elapsed/TPQN);
+      pulseStart=start+beat*TPQN;
+      const next=pulseStart+TPQN;
+      if(tick-pulseStart>=TPQN*.35 && next<start+duration && next-tick<=TPQN*.8){
+        pulseStart=next;
+      }
+    }
+    const delta=pulseStart-tick;
+    const inNote=elapsed<duration;
+    const cue=inNote && delta>0 && delta<=TPQN*.8;
+    const impact=inNote && delta<=0 && delta> -TPQN*.35;
     item.head.classList.toggle("score-beat-cue",cue);
     item.head.classList.toggle("score-beat-impact",impact);
     let ring=item.ring;
-    if((cue || impact || holding) && !ring){
+    if((cue || impact) && !ring){
       const parent=item.head.parentNode;
       if(!parent) continue;
       const box=item.head.getBBox();
@@ -4447,13 +4600,13 @@ function updateFollowScore(tick){
       item.ring=ring;
     }
     if(ring){
-      ring.style.display=cue || impact || holding?"":"none";
-      if(cue || impact || holding){
+      ring.style.display=cue || impact ? "" : "none";
+      if(cue || impact){
         const box=item.head.getBBox();
-        const spread=cue?delta/(TPQN*.8)*12:holding?4+(1-pulse)*5:4+(-delta/(TPQN*.35))*12;
+        const spread=cue ? delta/(TPQN*.8)*12 : 4+(-delta/(TPQN*.35))*12;
         ring.setAttribute("rx",String(box.width/2+3+spread));
         ring.setAttribute("ry",String(box.height/2+3+spread));
-        ring.setAttribute("opacity",String(cue ? .85 : holding ? .18+.82*pulse : Math.max(0,1+delta/(TPQN*.35))));
+        ring.setAttribute("opacity",String(cue ? .85 : Math.max(0,1+delta/(TPQN*.35))));
       }
     }
   }
@@ -4482,7 +4635,7 @@ function updateFollowScore(tick){
       const labelTop=Math.min(box.top,...labels.map(el=>el.getBoundingClientRect().top));
       if(line && line!==followTopLine){
         followTopLine=line;
-        followScore.scrollTop+=labelTop-area.top-24;
+        followScore.scrollTop+=labelTop-area.top-10;
       }
     }
   }
