@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.63｜日系手繪版</title>
+<title>直笛音高挑戰 V5.64｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -3796,6 +3796,14 @@ function songMatchesFilters(song){
     (!categoryFilter.value || song.category===categoryFilter.value);
 }
 
+function isSixEightEntry(song){
+  return (song.tags||[]).some(tag=>/^\s*6\s*\/\s*8\s*$/.test(String(tag)));
+}
+
+function suggestedDisplayBpm(song){
+  return song.defaultBpm ? Number(song.defaultBpm)*(isSixEightEntry(song)?2:1) : null;
+}
+
 function renderSongLibrary(){
   songLibrary.innerHTML="";
   const visible=state.library.filter(songMatchesFilters);
@@ -3826,7 +3834,7 @@ function renderSongLibrary(){
       song.grade,
       song.semester,
       song.category,
-      song.defaultBpm ? `建議速度 ${song.defaultBpm}` : "",
+      suggestedDisplayBpm(song) ? `建議速度 ${suggestedDisplayBpm(song)}${isSixEightEntry(song) ? "（八分音符）" : ""}` : "",
       difficultyText(song.difficulty)
     ].filter(Boolean);
     meta.textContent=metaParts.join("｜") || "直笛練習曲";
@@ -4858,7 +4866,7 @@ function syncBpm(value,preservePosition=false){
 
   state.practiceBpm=v;
   speedRange.value=String(v);
-  speedValue.textContent=`速度 ${Math.round(v)}`;
+  speedValue.textContent=`速度 ${Math.round(v)}${tempoBeatTicks(state.song)===TPQN/2 ? "（八分音符）" : ""}`;
   hudBpm.textContent=String(Math.round(v));
   updateSpeedButtonStates();
 
