@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.71｜日系手繪版</title>
+<title>直笛音高挑戰 V5.72｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -4810,6 +4810,12 @@ function trackXFor(noteId){
   const idx=selected.findIndex(n=>n.id===noteId);
   return getTrackX(idx,selected.length,canvas.clientWidth);
 }
+function receiverRadius(mode,width,height,count){
+  const spacing=count<=1 ? Math.min(width,height) : mode==="falling"
+    ? getTrackX(1,count,width)-getTrackX(0,count,width)
+    : Math.abs(getTrackY(1,count,height)-getTrackY(0,count,height));
+  return Math.max(12,Math.min(56,spacing*.47));
+}
 function fallingReceiverY(height){
   return Math.min(height-100,Math.max(120,height*.68));
 }
@@ -5669,8 +5675,8 @@ function judgeSong(dt,currentTick){
     ){
       st.correctTicks+=dt*(state.practiceBpm/60)*tempoBeatTicks(state.song);
 
-      const isLong=ev.durationTick>=TPQN*1.5;
-      if(isLong && state.visualMode==="horizontal"){
+      const isLong=ev.durationTick>=tempoBeatTicks(state.song)*2;
+      if(isLong && (state.visualMode==="horizontal" || state.visualMode==="falling")){
         st.holdParticleTimer=(st.holdParticleTimer||0)+dt;
 
         while(st.holdParticleTimer>=0.045){
@@ -6297,7 +6303,7 @@ function drawFallingGame(currentTick){
   const now=performance.now();
   const previewTicks=state.previewBeats*TPQN;
   const distance=receiverY+86;
-  const targetR=Math.max(16,Math.min(34,w/Math.max(8,selected.length*1.8)));
+  const targetR=receiverRadius("falling",w,h,selected.length);
 
   ctx.clearRect(0,0,w,h);
 
@@ -6504,9 +6510,11 @@ function drawFallingGame(currentTick){
     }
 
     ctx.fillStyle="#fff";
-    ctx.font=`1000 ${Math.max(9,Math.min(16,targetR*.62))}px "Arial Rounded MT Bold","Noto Sans TC",sans-serif`;
+    ctx.font=`1000 ${Math.max(12,Math.min(30,targetR*.65))}px "Arial Rounded MT Bold","Noto Sans TC",sans-serif`;
+    ctx.strokeStyle="rgba(18,34,55,.9)"; ctx.lineWidth=3;
     ctx.textAlign="center";
     ctx.textBaseline="middle";
+    ctx.strokeText(note.label,0,1);
     ctx.fillText(note.label,0,1);
     ctx.restore();
   });
@@ -6614,7 +6622,12 @@ function drawFallingGame(currentTick){
     ctx.shadowBlur=12;
     ctx.beginPath();
     ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-    ctx.fill();
+    if(p.bubble){
+      ctx.lineWidth=2; ctx.strokeStyle=p.color; ctx.stroke();
+      ctx.globalAlpha=p.alpha*.65;
+      ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(p.x-p.size*.3,p.y-p.size*.3,p.size*.3,0,Math.PI*2); ctx.fill();
+    }else ctx.fill();
     ctx.restore();
   }
 }
@@ -6707,6 +6720,7 @@ function drawGame(currentTick){
 
   const selected = getSelectedNotes();
   const now = performance.now();
+  const receiverScale=receiverRadius("horizontal",w,h,selected.length)/33;
 
   // 第一層：軌道、固定接收器、收到正確聲音後的回饋光效
   selected.forEach((note,index)=>{
@@ -6759,6 +6773,7 @@ function drawGame(currentTick){
 
     ctx.save();
     ctx.translate(rx,y);
+    ctx.scale(receiverScale,receiverScale);
 
     const cue=state.song.events.find(ev=>ev.noteId===note.id &&
       ev.startTick>=currentTick && ev.startTick-currentTick<=TPQN*.8);
@@ -6942,9 +6957,9 @@ function drawGame(currentTick){
 
       const labelLength=[...note.label].length;
       const receiverFontSize =
-        labelLength<=2 ? 17 :
-        labelLength<=4 ? 14 :
-        labelLength<=5 ? 12 : 10.5;
+        labelLength<=2 ? 23 :
+        labelLength<=4 ? 19 :
+        labelLength<=5 ? 16 : 14;
 
       ctx.font=`1000 ${receiverFontSize}px "Arial Rounded MT Bold","PingFang TC","Noto Sans TC",sans-serif`;
       ctx.textAlign="center";
@@ -6961,6 +6976,13 @@ function drawGame(currentTick){
       ctx.fillText(note.label,0,1);
 
       ctx.restore();
+    }else{
+      ctx.fillStyle="#fff";
+      ctx.font='900 19px "Noto Sans TC",sans-serif';
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      const size=Math.min(19,19*43/Math.max(1,ctx.measureText(note.label).width));
+      ctx.font=`900 ${size}px "Noto Sans TC",sans-serif`;
+      ctx.fillText(note.label,0,1);
     }
 
     ctx.restore();
@@ -6975,7 +6997,12 @@ function drawGame(currentTick){
     ctx.shadowBlur=12;
     ctx.beginPath();
     ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-    ctx.fill();
+    if(p.bubble){
+      ctx.lineWidth=2; ctx.strokeStyle=p.color; ctx.stroke();
+      ctx.globalAlpha=p.alpha*.65;
+      ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(p.x-p.size*.3,p.y-p.size*.3,p.size*.3,0,Math.PI*2); ctx.fill();
+    }else ctx.fill();
     ctx.restore();
   }
 
@@ -7142,16 +7169,18 @@ function burst(x,y,color){
 // 粒子略向右流動，和長音光帶方向一致。
 function emitHoldParticles(x,y,color){
   for(let i=0;i<2;i++){
-    const angle=(Math.random()-.5)*Math.PI*1.35;
+    const falling=state.visualMode==="falling";
+    const angle=falling ? Math.random()*Math.PI*2 : (Math.random()-.5)*Math.PI*1.35;
     const speed=55+Math.random()*105;
     const life=.38+Math.random()*.42;
 
     state.particles.push({
-      x:x+10+Math.random()*14,
+      x:x+(falling ? Math.cos(angle)*8 : 10+Math.random()*14),
       y:y+(Math.random()-.5)*30,
-      vx:Math.abs(Math.cos(angle))*speed+20,
+      vx:falling ? Math.cos(angle)*speed : Math.abs(Math.cos(angle))*speed+20,
       vy:Math.sin(angle)*speed,
-      size:2.5+Math.random()*5,
+      size:3.5+Math.random()*6,
+      bubble:true,
       color,
       life,
       maxLife:life,
