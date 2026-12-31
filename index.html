@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.72｜日系手繪版</title>
+<title>直笛音高挑戰 V5.73｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -2763,8 +2763,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#916
             <div class="option-row guide-option-row" hidden>
               <label for="visualModeSelect">遊戲呈現</label>
               <select id="visualModeSelect" class="guide-mode-select">
-                <option value="horizontal">橫向軌道</option>
-                <option value="falling" selected>發散式軌道</option>
+                <option value="horizontal" selected>橫向軌道</option>
+                <option value="falling">發散式軌道</option>
                 <option value="score">樂譜跟奏</option>
               </select>
             </div>
@@ -3066,7 +3066,7 @@ const state = {
   guideVolume:.90,
   guideOctave:-1,
   guideTuning:-20,
-  visualMode:"falling",
+  visualMode:"horizontal",
   guideEventId:null,
   guideVoice:null,
   guideReferences:[],
@@ -6255,13 +6255,13 @@ function drawReceiverFingering(x,top,width,height,note){
 
 function drawPaperStage(w,h){
   const paper=ctx.createLinearGradient(0,0,0,h);
-  paper.addColorStop(0,"#fff3dc");
-  paper.addColorStop(.55,"#f8e7e4");
-  paper.addColorStop(1,"#e4eee5");
+  paper.addColorStop(0,"#17283f");
+  paper.addColorStop(.55,"#20364d");
+  paper.addColorStop(1,"#172e40");
   ctx.fillStyle=paper;
   ctx.fillRect(0,0,w,h);
   ctx.save();
-  ctx.strokeStyle="#997c7920";
+  ctx.strokeStyle="#b2d5e015";
   ctx.lineWidth=1;
   for(let y=18;y<h;y+=26){
     ctx.beginPath();
@@ -6276,7 +6276,7 @@ function drawPaperStage(w,h){
     ctx.save();
     ctx.translate(x,y);
     ctx.rotate((i%5)*.2);
-    ctx.strokeStyle=i%2?"#a9768a66":"#69958b66";
+    ctx.strokeStyle=i%2?"#cba0b838":"#8dc9c338";
     ctx.lineWidth=1.4;
     if(i%3===0){
       for(let petal=0;petal<5;petal++){
@@ -6320,7 +6320,7 @@ function drawFallingGame(currentTick){
   ctx.lineTo(w,receiverY);
   ctx.stroke();
   ctx.shadowBlur=0;
-  ctx.fillStyle="#694e62";
+  ctx.fillStyle="#dceaf4";
   ctx.font='900 12px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
   ctx.textAlign="left";
   ctx.textBaseline="bottom";
@@ -6361,14 +6361,14 @@ function drawFallingGame(currentTick){
     ctx.stroke();
     ctx.shadowBlur=0;
     ctx.globalAlpha=.55;
-    ctx.strokeStyle="#735c70";
+    ctx.strokeStyle="#a4c3d2";
     ctx.lineWidth=1.2;
     ctx.setLineDash([3,8]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
 
-    ctx.fillStyle="#55465b";
+    ctx.fillStyle="#e5eff7";
     ctx.font='1000 14px "Arial Rounded MT Bold","Noto Sans TC",sans-serif';
     ctx.textAlign="center";
     ctx.textBaseline="top";
@@ -6748,7 +6748,7 @@ function drawGame(currentTick){
     ctx.shadowBlur=0;
     ctx.save();
     ctx.globalAlpha=.55;
-    ctx.strokeStyle="#735c70";
+    ctx.strokeStyle="#a4c3d2";
     ctx.lineWidth=1.2;
     ctx.setLineDash([3,8]);
     ctx.stroke();
@@ -7123,6 +7123,20 @@ function drawGame(currentTick){
 
 function drawHitFeedback(){
   const now=performance.now();
+  // Keep sustained bubbles above note tails, which otherwise cover the trail.
+  if(state.visualMode==="horizontal"){
+    for(const p of state.particles){
+      if(!p.bubble) continue;
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,p.alpha*1.6);
+      ctx.shadowColor=p.color; ctx.shadowBlur=9;
+      ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size+2,0,Math.PI*2); ctx.stroke();
+      ctx.shadowBlur=0; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(p.x-p.size*.3,p.y-p.size*.3,Math.max(1,p.size*.3),0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
   for(const [noteId,until] of Object.entries(state.receiverFlashes)){
     if(until<=now) continue;
     const p=1-(until-now)/480;
@@ -7134,7 +7148,7 @@ function drawHitFeedback(){
     ctx.lineWidth=4;
     ctx.beginPath(); ctx.arc(x,y,25+32*p,0,Math.PI*2); ctx.stroke();
     ctx.shadowBlur=0;
-    ctx.fillStyle="#176342";
+    ctx.fillStyle="#baffd3";
     ctx.font='900 19px "Noto Sans TC",sans-serif';
     ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.fillText("✓ 吹對",x,y-34-12*p);
@@ -7154,6 +7168,7 @@ function burst(x,y,color){
 
     state.particles.push({
       x,y,
+      bubble:true,
       vx:Math.cos(a)*s,
       vy:Math.sin(a)*s,
       size:2+Math.random()*5,
