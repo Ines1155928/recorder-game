@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.68｜日系手繪版</title>
+<title>直笛音高挑戰 V5.69｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -6518,8 +6518,8 @@ function drawFallingGame(currentTick){
   ctx.rect(0,0,w,receiverY+targetR*.72);
   ctx.clip();
 
-  // Paint later notes last so they remain visible over earlier notes.
-  for(const ev of [...state.song.events].sort((a,b)=>a.startTick-b.startTick)){
+  // Paint earlier notes last so the next note to be played stays on top.
+  for(const ev of [...state.song.events].sort((a,b)=>b.startTick-a.startTick)){
     const beatsUntil=ev.startTick-currentTick;
     const y=receiverY-(beatsUntil/previewTicks)*distance;
     const endY=y-(ev.durationTick/previewTicks)*distance;
@@ -6971,7 +6971,7 @@ function drawGame(currentTick){
   const previewTicks=state.previewBeats*TPQN;
   const distance=sx-rx;
 
-  for(const ev of [...state.song.events].sort((a,b)=>a.startTick-b.startTick)){
+  for(const ev of [...state.song.events].sort((a,b)=>b.startTick-a.startTick)){
     const beatsUntil=ev.startTick-currentTick;
     const x=rx+(beatsUntil/previewTicks)*distance;
     const endX=x+(ev.durationTick/previewTicks)*distance;
