@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.70｜日系手繪版</title>
+<title>直笛音高挑戰 V5.71｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -6476,16 +6476,22 @@ function drawFallingGame(currentTick){
       ctx.globalAlpha=1;
     }
 
-    if(activeEvent?.durationTick>=TPQN*1.5){
+    if(activeEvent?.durationTick>=tempoBeatTicks(state.song)*2){
       ctx.save();
-      ctx.globalAlpha=1;
+      const pulse=feedback.holdPulse;
+      ctx.globalAlpha=feedback.hold ? .55+.45*pulse : 1;
       ctx.strokeStyle=note.color;
-      ctx.lineWidth=4;
+      ctx.lineWidth=feedback.hold ? 4+4*pulse : 4;
       ctx.shadowColor=note.color;
-      ctx.shadowBlur=16;
+      ctx.shadowBlur=feedback.hold ? 12+24*pulse : 16;
       ctx.beginPath();
       ctx.arc(0,0,targetR+7,0,Math.PI*2);
       ctx.stroke();
+      if(feedback.hold){
+        ctx.globalAlpha=.12+.32*pulse;
+        ctx.fillStyle=note.color;
+        ctx.beginPath(); ctx.arc(0,0,targetR,0,Math.PI*2); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -6651,8 +6657,8 @@ function getReceiverFeedback(noteId,currentTick,now){
         );
       }
 
-      const isLong = ev.durationTick >= TPQN * 1.5;
-      hold = Boolean(isLong && correctSound);
+      const isLong = ev.durationTick >= tempoBeatTicks(state.song) * 2;
+      hold = Boolean(isLong && correctSound && state.eventStates.get(ev.id)?.attackHit);
       break;
     }
   }
@@ -6662,11 +6668,18 @@ function getReceiverFeedback(noteId,currentTick,now){
     flashProgress,
     repeatFlashProgress,
     hold,
+    holdPulse:hold ? longNotePulse(currentTick-activeEvent.startTick) : 0,
     noteActive:Boolean(activeEvent),
     activeEvent,
     correctSound,
     active:flash || repeatFlashProgress>0 || hold
   };
+}
+
+function longNotePulse(elapsed){
+  const beat=tempoBeatTicks(state.song);
+  const phase=((elapsed%beat)+beat)%beat/beat;
+  return Math.pow(1-phase,2);
 }
 
 function drawGame(currentTick){
@@ -6846,15 +6859,15 @@ function drawGame(currentTick){
       ctx.restore();
     }
 
-    // 長音：收到正確聲音時維持固定恆亮光圈，不再忽大忽小閃動。
-    // 動態感改由持續粒子提供。
+    // 長音吹對後，整個接收器與光帶隨每一拍亮起再漸暗。
     if(feedback.hold){
+      const pulse=feedback.holdPulse;
       ctx.save();
-      ctx.globalAlpha = .98;
+      ctx.globalAlpha = .48+.5*pulse;
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 7;
       ctx.shadowColor = note.color;
-      ctx.shadowBlur = 46;
+      ctx.shadowBlur = 20+26*pulse;
       ctx.beginPath();
       ctx.arc(0,0,56,0,Math.PI*2);
       ctx.stroke();
@@ -6862,18 +6875,18 @@ function drawGame(currentTick){
 
       // 第二層固定彩色光暈，增加遠距離辨識度。
       ctx.save();
-      ctx.globalAlpha = .72;
+      ctx.globalAlpha = .28+.44*pulse;
       ctx.strokeStyle = note.color;
       ctx.lineWidth = 11;
       ctx.shadowColor = note.color;
-      ctx.shadowBlur = 54;
+      ctx.shadowBlur = 22+32*pulse;
       ctx.beginPath();
       ctx.arc(0,0,68,0,Math.PI*2);
       ctx.stroke();
       ctx.restore();
 
       // 中央不再覆蓋白色亮芯；唱名色芯會持續保留。
-      // 長音回饋光帶保持固定亮度，只在收到正確聲音時出現。
+      // 光帶與接收器使用相同拍點。
       const beamLen=175;
       const beamHeight=30;
       const beamGrad=ctx.createLinearGradient(0,0,beamLen,0);
@@ -6882,7 +6895,7 @@ function drawGame(currentTick){
       beamGrad.addColorStop(1,"rgba(255,255,255,0)");
 
       ctx.save();
-      ctx.globalAlpha=.75;
+      ctx.globalAlpha=.28+.47*pulse;
       ctx.fillStyle=beamGrad;
       ctx.shadowColor=note.color;
       ctx.shadowBlur=30;
