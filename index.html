@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#fff1d9">
-<title>直笛音高挑戰 V5.73｜日系手繪版</title>
+<title>直笛音高挑戰 V5.74｜日系手繪版</title>
 <style>
 :root{
   --bg1:#071226; --bg2:#0d2146; --panel:rgba(10,25,53,.88);
@@ -4542,7 +4542,6 @@ function ensureFollowScore(){
   followSegment=segmentKey;
   const offset=segment ? state.librarySong.measureStarts[segment.start-1] : 0;
   followNotes=[]; followActive=null; followNext=null;
-  followScore.scrollTop=0;
   followTopLine=null;
   renderScore(followNotation,xml,osmd=>{
     if(followXml!==xml || followSegment!==segmentKey) return;
@@ -4575,7 +4574,19 @@ function ensureFollowScore(){
       const labels=[...head.ownerSVGElement.querySelectorAll(`[data-score-note="${scoreNoteKey(note)}"]`)];
       followNotes.push({event,head,labels});
     }
+    if(segment) requestAnimationFrame(()=>{
+      if(followXml!==xml || followSegment!==segmentKey) return;
+      scrollFollowToStart();
+    });
   });
+}
+
+function scrollFollowToStart(){
+  const first=followNotes.reduce((best,n)=>!best || n.event.startTick<best.event.startTick ? n : best,null);
+  if(!first || !followScore.clientHeight) return;
+  const area=followScore.getBoundingClientRect();
+  const top=Math.min(first.head.getBoundingClientRect().top,...first.labels.map(el=>el.getBoundingClientRect().top));
+  followScore.scrollTop+=top-area.top-55;
 }
 
 function updateFollowScore(tick){
@@ -4647,6 +4658,12 @@ function updateFollowScore(tick){
       const labels=followNotes.filter(n=>n.head.closest(".osmd-staffline")===line)
         .flatMap(n=>n.labels.filter(el=>el.classList.contains("score-solfege")));
       const labelTop=Math.min(box.top,...labels.map(el=>el.getBoundingClientRect().top));
+      if(!line){
+        const top=Math.min(box.top,...item.labels.map(el=>el.getBoundingClientRect().top));
+        if(top<area.top+12 || box.bottom>area.bottom-24){
+          followScore.scrollTop+=top-area.top-55;
+        }
+      }
       if(line && line!==followTopLine){
         followTopLine=line;
         followNotation.style.setProperty("--follow-scroll-space",`${followScore.clientHeight}px`);
@@ -5137,7 +5154,10 @@ async function startGame(useMic,retry=false){
   setupScreen.classList.remove("active");
   gameScreen.classList.add("active");
   syncVisualMode(state.visualMode);
-  if(state.visualMode==="score") followScore.scrollTop=0;
+  if(state.visualMode==="score"){
+    if(state.song.segmentRange) requestAnimationFrame(scrollFollowToStart);
+    else followScore.scrollTop=0;
+  }
 
   requestAnimationFrame(()=>{
     if(run!==gameRun) return;
